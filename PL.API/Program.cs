@@ -45,7 +45,9 @@ namespace PL.API
 
             // Add services to the container.
 
-            builder.Services.AddControllers();
+            // Accept enum names ("Vacation") as well as numbers in request bodies, and write names in responses.
+            builder.Services.AddControllers()
+                .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 
             // Configure CORS
             builder.Services.AddCors(options =>

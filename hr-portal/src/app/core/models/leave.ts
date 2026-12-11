@@ -55,9 +55,7 @@ export interface LeaveBalance {
 
 /**
  * SubmitLeaveRequestDto (POST /leave/requests → ApiResponse<int>).
- * CONTRACT MISMATCH: the backend binds `LeaveType` from JSON without a string-enum converter,
- * so it expects LeaveTypeCode (0–3). The leave form sends the name ('Vacation', …).
- * Typed as what the frontend sends today; see the phase-4 report.
+ * The API accepts the leave type by name ('Vacation', …) through its string-enum converter.
  */
 export interface SubmitLeaveDto {
   employeeId: number;
