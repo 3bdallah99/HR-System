@@ -1,0 +1,16 @@
+<div class="hr-filter-bar mb-4" style="grid-template-columns: 2fr auto; align-items: end;">
+  <div class="filter-item">
+    <label class="filter-label">{{ ts.t().common.search }}</label>
+    <div class="input-group">
+      <span class="input-group-text bg-transparent border-end-0 text-muted">
+        <i class="fas fa-search"></i>
+      </span>
+      <input type="text" class="form-control border-start-0" 
+             [placeholder]="ts.t().departments.searchDepartmentsByName"
+             [value]="searchTerm()" (input)="onSearchInput($event)">
+    </div>
+  </div>
+  <div class="filter-item text-md-end text-muted small align-self-center pb-2">
+    <span>{{ ts.t().departments.totalDepartments }} <strong class="text-primary financial-num">{{ total() }}</strong></span>
+  </div>
+</div>

@@ -1,0 +1,63 @@
+<div class="hr-stats-grid mb-4">
+  <!-- Total Employees -->
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().dashboard.totalEmployees }}</span>
+      <span class="stat-value text-primary financial-num">{{ totalEmployees() }}</span>
+      <span class="stat-hint text-success">
+        <i class="fas fa-check-circle" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
+        <span>{{ ts.t().dashboard.activeWorkforce }}</span>
+      </span>
+    </div>
+    <div class="stat-icon icon-primary">
+      <i class="fas fa-users"></i>
+    </div>
+  </div>
+
+  <!-- Departments -->
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().dashboard.departments }}</span>
+      <span class="stat-value text-info financial-num">{{ totalDepartments() }}</span>
+      <span class="stat-hint text-muted">
+        <i class="fas fa-layer-group" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
+        <span>{{ ts.t().dashboard.activeUnits }}</span>
+      </span>
+    </div>
+    <div class="stat-icon icon-info">
+      <i class="fas fa-sitemap"></i>
+    </div>
+  </div>
+
+  <!-- Pending Leaves -->
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().dashboard.pendingLeaves }}</span>
+      <span class="stat-value text-warning financial-num">{{ pendingLeavesCount() }}</span>
+      <span class="stat-hint text-muted">
+        <i class="fas fa-clock" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
+        <span>{{ ts.t().dashboard.awaitingReview }}</span>
+      </span>
+    </div>
+    <div class="stat-icon icon-warning">
+      <i class="fas fa-calendar-alt"></i>
+    </div>
+  </div>
+
+  <!-- Monthly Payroll -->
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().dashboard.monthlyPayroll }}</span>
+      <span class="stat-value text-success financial-num">
+        {{ (monthlyDisbursed() > 0 ? (monthlyDisbursed() | number:'1.0-0') + ' ' + currency.currencySymbol() : (ts.t().dashboard.ready)) }}
+      </span>
+      <span class="stat-hint text-muted">
+        <i class="fas fa-wallet" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
+        <span>{{ ts.t().dashboard.currentPeriod }}</span>
+      </span>
+    </div>
+    <div class="stat-icon icon-success">
+      <i class="fas fa-money-check-dollar"></i>
+    </div>
+  </div>
+</div>

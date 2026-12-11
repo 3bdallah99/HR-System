@@ -1,0 +1,83 @@
+<div class="row g-4 mb-4">
+  <!-- Skeleton Loading -->
+  @if (loading()) {
+    @for (i of [1,2,3,4,5,6]; track i) {
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="employee-card-modern p-4 rounded-4 shadow-sm">
+          <div class="d-flex gap-3 align-items-center mb-3">
+            <div class="skeleton-circle"></div>
+            <div class="flex-grow-1">
+              <div class="skeleton-text w-75 mb-2"></div>
+              <div class="skeleton-text w-50"></div>
+            </div>
+          </div>
+          <div class="skeleton-text w-100 mb-2"></div>
+          <div class="skeleton-text w-75"></div>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Actual Employee Cards -->
+  @if (!loading() && items().length > 0) {
+    @for (item of items(); track item.id) {
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="employee-card-modern p-4 rounded-4 shadow-sm position-relative" (click)="view.emit(item)">
+          <!-- Top Row: Avatar + Info + Actions -->
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="d-flex gap-3 align-items-center">
+              <app-avatar [name]="item.name" [seed]="item.id" />
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <h5 class="fw-bold mb-0 text-card-title">{{ item.name }}</h5>
+                  <app-status-badge [status]="item.isActive" size="sm" />
+                </div>
+                <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">
+                  {{ item.positionTitle || ts.t().common.employee }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Quick Action Menu -->
+            <div class="dropdown" (click)="$event.stopPropagation()">
+              <button class="btn btn-sm btn-icon btn-light rounded-circle" (click)="edit.emit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
+                <i class="fas fa-pen text-primary"></i>
+              </button>
+              <button class="btn btn-sm btn-icon btn-light rounded-circle ms-1" (click)="remove.emit(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
+                <i class="fas fa-trash text-danger"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Details Pill Grid -->
+          <div class="details-pill-grid mb-3">
+            <div class="pill-item">
+              <i class="fas fa-building text-primary opacity-75"></i>
+              <span>{{ item.departmentName || '-' }}</span>
+            </div>
+            <div class="pill-item">
+              <i class="fas fa-phone text-success opacity-75"></i>
+              <span dir="ltr">{{ item.phone }}</span>
+            </div>
+            <div class="pill-item">
+              <i class="fas fa-envelope text-info opacity-75"></i>
+              <span class="text-truncate" style="max-width: 140px;">{{ item.email }}</span>
+            </div>
+            <div class="pill-item">
+              <i class="fas fa-wallet text-warning opacity-75"></i>
+              <span class="fw-bold">{{ item.baseSalary | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
+            </div>
+          </div>
+
+          <!-- Footer: View Details hint -->
+          <div class="card-footer-action pt-3 border-top d-flex justify-content-between align-items-center text-muted small">
+            <span><i class="fas fa-calendar-alt me-1"></i> {{ item.hireDate | appDate:'mediumDate' }}</span>
+            <span class="text-primary fw-bold click-hint">
+              {{ ts.t().employees.viewProfile }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

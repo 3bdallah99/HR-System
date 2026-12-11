@@ -1,0 +1,59 @@
+<!-- Monthly Controls Filter Bar -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-surface">
+  <div class="row g-3 align-items-end">
+    <!-- Year Selector -->
+    <div class="col-md-2 col-6">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.year }}</label>
+      <select class="form-select" [(ngModel)]="year">
+        <option [value]="2025">2025</option>
+        <option [value]="2026">2026</option>
+        <option [value]="2027">2027</option>
+      </select>
+    </div>
+
+    <!-- Month Selector -->
+    <div class="col-md-3 col-6">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.month }}</label>
+      <select class="form-select" [(ngModel)]="month">
+        @for (m of months; track m.value) {
+          <option [value]="m.value">{{ ts.isRtl() ? m.nameAr : m.nameEn }}</option>
+        }
+      </select>
+    </div>
+
+    <!-- Department Selector -->
+    <div class="col-md-3 col-12">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.department }}</label>
+      <select class="form-select" [(ngModel)]="departmentId">
+        <option [ngValue]="undefined">{{ ts.t().attendance.allDepartments }}</option>
+        @for (dept of departments(); track dept.id) {
+          <option [ngValue]="dept.id">{{ dept.name }}</option>
+        }
+      </select>
+    </div>
+
+    <!-- Cycle Toggle -->
+    <div class="col-md-2 col-6">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.cycleRange }}</label>
+      <button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1"
+              [class.btn-primary]="isPayrollCycle()"
+              [class.text-white]="isPayrollCycle()"
+              (click)="togglePayrollCycle.emit()">
+        <i class="fas fa-sync-alt"></i>
+        <span class="small">{{ isPayrollCycle() ? (ts.t().attendance.payrollCycle2625) : (ts.t().attendance.calendarMonth) }}</span>
+      </button>
+    </div>
+
+    <!-- Action Button -->
+    <div class="col-md-2 col-6">
+      <button class="btn btn-primary w-100" (click)="load.emit()" [disabled]="loading()">
+        @if (loading()) {
+          <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+        } @else {
+          <i class="fas fa-search me-1"></i>
+        }
+        {{ ts.t().attendance.loadMatrix }}
+      </button>
+    </div>
+  </div>
+</div>

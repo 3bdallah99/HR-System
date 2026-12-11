@@ -1,0 +1,138 @@
+<div class="attendance-page" [dir]="ts.isRtl() ? 'rtl' : 'ltr'">
+  <!-- Standard Page Header -->
+  <div class="hr-page-header">
+    <div class="header-content">
+      <h2 class="header-title">
+        <i class="fas fa-calendar-check"></i>
+        <span>{{ ts.t().attendance.attendanceTimesheets }}</span>
+      </h2>
+      <p class="header-subtitle">
+        {{ ts.t().attendance.manageLiveDailyAttendance }}
+      </p>
+    </div>
+    @if (authService.isHR()) {
+      <div class="header-actions">
+        <!-- Download Template Dropdown -->
+        <div class="btn-group position-relative">
+          <button class="btn btn-outline-secondary" type="button" (click)="toggleTemplateMenu()">
+            <i class="fas fa-file-download me-1"></i>
+            <span>{{ ts.t().attendance.downloadTemplate }}</span>
+          </button>
+          @if (showTemplateMenu()) {
+            <div class="dropdown-menu show shadow-sm" [class.dropdown-menu-end]="!ts.isRtl()">
+              <button class="dropdown-item d-flex align-items-center gap-2" (click)="downloadTemplate('excel')">
+                <i class="fas fa-file-excel text-success"></i>
+                <span>{{ ts.t().attendance.downloadExcel }}</span>
+              </button>
+              <button class="dropdown-item d-flex align-items-center gap-2" (click)="downloadTemplate('csv')">
+                <i class="fas fa-file-csv text-primary"></i>
+                <span>{{ ts.t().attendance.downloadCsv }}</span>
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- Upload Sheet Button -->
+        <button class="btn btn-primary" (click)="openUploadModal()">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <span>{{ ts.t().attendance.uploadSheet2 }}</span>
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Segmented View Tabs -->
+  <div class="view-tabs-bar mb-4">
+    <div class="nav nav-pills d-inline-flex p-1 bg-muted rounded-pill border shadow-sm">
+      <button class="nav-link rounded-pill px-4 py-2 d-flex align-items-center gap-2"
+              [class.active]="activeTab() === 'daily'"
+              (click)="switchTab('daily')">
+        <i class="fas fa-calendar-day"></i>
+        <span>{{ ts.t().attendance.dailySnapshot }}</span>
+      </button>
+      <button class="nav-link rounded-pill px-4 py-2 d-flex align-items-center gap-2"
+              [class.active]="activeTab() === 'monthly'"
+              (click)="switchTab('monthly')">
+        <i class="fas fa-th"></i>
+        <span>{{ ts.t().attendance.monthlyMatrix }}</span>
+      </button>
+      <button class="nav-link rounded-pill px-4 py-2 d-flex align-items-center gap-2"
+              [class.active]="activeTab() === 'employee'"
+              (click)="switchTab('employee')">
+        <i class="fas fa-user-clock"></i>
+        <span>{{ ts.t().attendance.employeeTimesheet }}</span>
+      </button>
+    </div>
+  </div>
+
+  @if (activeTab() === 'daily') {
+    <app-attendance-day-navigator
+      [date]="selectedDate()"
+      (shift)="navigateDay($event)"
+      (dateChange)="onDateChange($event)"
+      (today)="goToToday()" />
+    <app-attendance-stats [stats]="stats()" />
+    <app-attendance-daily-filters
+      [(searchTerm)]="dailySearchTerm"
+      [status]="statusFilter()"
+      (statusChange)="onStatusFilter($event)"
+      (reset)="resetFilters()" />
+    <app-attendance-daily-table
+      [items]="filteredDailyItems()"
+      [loading]="loading()"
+      [page]="page()"
+      [pageSize]="pageSize"
+      [totalCount]="totalCount()"
+      (pageChange)="loadData($event)"
+      (drillDown)="drillDownEmployee($event)" />
+  }
+
+  @if (activeTab() === 'monthly') {
+    <app-attendance-matrix-filters
+      [(year)]="matrixYear"
+      [(month)]="matrixMonth"
+      [(departmentId)]="matrixDeptId"
+      [departments]="departments()"
+      [isPayrollCycle]="isPayrollCycle()"
+      [loading]="matrixLoading()"
+      (togglePayrollCycle)="togglePayrollCycle()"
+      (load)="loadMonthlyMatrix()" />
+    <app-attendance-month-matrix
+      [data]="matrixData()"
+      [loading]="matrixLoading()"
+      (drillDown)="drillDownEmployee($event)" />
+  }
+
+  @if (activeTab() === 'employee') {
+    <app-attendance-employee-filters
+      [employees]="employees()"
+      [(employeeId)]="drillEmployeeId"
+      [(month)]="drillMonth"
+      [(year)]="drillYear"
+      (changed)="loadEmployeeTimesheet()" />
+
+    @if (!drillEmployeeId()) {
+      <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-surface mb-4">
+        <i class="fas fa-user-clock fs-1 text-primary opacity-50 mb-3 d-block"></i>
+        <h5 class="fw-bold">{{ ts.t().attendance.pleaseSelectAnEmployee }}</h5>
+        <p class="text-muted small mb-0">{{ ts.t().attendance.selectFromDropdownAbove }}</p>
+      </div>
+    } @else {
+      @if (tardinessSummary(); as tardiness) {
+        <app-attendance-tardiness-card [summary]="tardiness" />
+      }
+      <app-attendance-employee-timesheet [employeeRecords]="employeeRecords()" />
+    }
+  }
+
+  @if (showUploadModal()) {
+    <app-attendance-upload-modal
+      [selectedFile]="selectedFile()"
+      [uploading]="uploading()"
+      [uploadResult]="uploadResult()"
+      (fileSelected)="onFileChosen($event)"
+      (cleared)="clearSelectedFile()"
+      (process)="processUpload()"
+      (closed)="closeUploadModal()" />
+  }
+</div>

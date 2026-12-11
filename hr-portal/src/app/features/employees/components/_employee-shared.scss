@@ -1,0 +1,32 @@
+// Rules used by more than one employees child component.
+
+/* Animated gradient button */
+.btn-premium {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+  border: none;
+  transition: all 0.25s ease;
+  color: white;
+}
+
+.btn-premium:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -4px rgba(59, 130, 246, 0.5);
+  color: white;
+}
+
+.text-card-title {
+  color: var(--text-primary, #0f172a);
+}
+
+.skeleton-text {
+  height: 12px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #cbd5e1 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 4px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

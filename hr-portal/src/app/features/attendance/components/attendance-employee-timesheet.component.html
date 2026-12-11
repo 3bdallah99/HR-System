@@ -1,0 +1,70 @@
+<!-- Employee Individual Daily Timeline Table -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-surface">
+  <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
+    <h6 class="fw-bold mb-0 text-strong">
+      <i class="fas fa-list text-primary me-2"></i>
+      <span>{{ ts.t().attendance.employeeDailyAttendanceRecords }}</span>
+    </h6>
+    <span class="badge bg-muted text-muted border font-monospace">
+      {{ employeeRecords().length }} {{ ts.t().attendance.records }}
+    </span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table hr-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>{{ ts.t().attendance.date }}</th>
+          <th>{{ ts.t().attendance.clockIn }}</th>
+          <th>{{ ts.t().attendance.clockOut }}</th>
+          <th>{{ ts.t().attendance.lateMinutes }}</th>
+          <th>{{ ts.t().attendance.status }}</th>
+          <th>{{ ts.t().attendance.note }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (employeeRecords().length === 0) {
+          <tr>
+            <td colspan="6" class="text-center py-5 text-muted">
+              <i class="fas fa-inbox fs-2 text-secondary opacity-50 mb-2 d-block"></i>
+              {{ ts.t().attendance.noAttendanceLogsFor }}
+            </td>
+          </tr>
+        } @else {
+          @for (rec of employeeRecords(); track rec.id) {
+            <tr>
+              <td class="fw-bold font-monospace text-strong">{{ rec.date | appDate:'yyyy-MM-dd' }}</td>
+              <td>
+                @if (rec.clockIn) {
+                  <span class="text-success font-monospace fw-semibold">
+                    <i class="fas fa-arrow-down me-1"></i>{{ rec.clockIn | appDate:'shortTime' }}
+                  </span>
+                } @else {
+                  <span class="text-muted">-</span>
+                }
+              </td>
+              <td>
+                @if (rec.clockOut) {
+                  <span class="text-danger font-monospace fw-semibold">
+                    <i class="fas fa-arrow-up me-1"></i>{{ rec.clockOut | appDate:'shortTime' }}
+                  </span>
+                } @else {
+                  <span class="text-muted">-</span>
+                }
+              </td>
+              <td>
+                <!-- CONTRACT MISMATCH: GetAttendanceByEmployeeDto has no lateMinutes,
+                     so this column can only show "-" until the backend adds it. -->
+                <span class="text-muted">-</span>
+              </td>
+              <td>
+                <app-attendance-status-badge [status]="resolveItemStatus(rec)" weekendAsAbsent />
+              </td>
+              <td class="small text-muted">{{ rec.note || '-' }}</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

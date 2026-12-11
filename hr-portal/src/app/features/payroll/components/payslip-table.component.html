@@ -1,0 +1,79 @@
+<div class="hr-table-card">
+  <div class="table-responsive">
+    <table class="hr-table align-middle">
+      <thead>
+        <tr>
+          <th>{{ ts.t().payroll.employee }}</th>
+          <th class="text-num">{{ ts.t().payroll.basic }}</th>
+          <th class="text-num">{{ ts.t().payroll.gross }}</th>
+          <th class="text-num">{{ ts.t().payroll.deductions }}</th>
+          <th class="text-num">{{ ts.t().payroll.netSalary }}</th>
+          <th>{{ ts.t().payroll.daysPresent }}</th>
+          <th class="text-end">{{ ts.t().payroll.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr>
+        } @else if (items().length === 0) {
+          <tr>
+            <td colspan="7">
+              <app-empty-state icon="fa-file-invoice" [title]="ts.t().payroll.noData" />
+            </td>
+          </tr>
+        } @else {
+          @for (item of items(); track item.id) {
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div>
+                    <div class="fw-bold">{{ item.employeeName || (ts.t().common.employee + ' #' + item.employeeId) }}</div>
+                    <div class="text-muted small">
+                      {{ item.departmentName || '' }} {{ item.positionTitle ? '• ' + item.positionTitle : '' }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-num hr-currency">{{ item.basicSalary | number:'1.2-2' }}</td>
+              <td class="text-num">
+                <span class="text-success fw-semibold hr-currency">{{ item.grossPay | number:'1.2-2' }}</span>
+                @if (item.overtimePay > 0) {
+                  <span class="hr-badge badge-success ms-1 small">+{{ item.overtimePay }}</span>
+                }
+              </td>
+              <td class="text-num">
+                <span class="text-danger fw-semibold hr-currency">-{{ item.totalDeductions | number:'1.2-2' }}</span>
+                @if (item.absenceDeduction > 0 || item.tardinessDeduction > 0) {
+                  <div class="text-muted small" style="font-size: 0.75rem;">
+                    {{ item.absenceDeduction > 0 ? (ts.t().payroll.absence) + item.absenceDeduction : '' }}
+                    {{ item.tardinessDeduction > 0 ? (ts.t().payroll.tardy) + item.tardinessDeduction : '' }}
+                  </div>
+                }
+              </td>
+              <td class="text-num">
+                <span class="hr-currency text-success fs-6 fw-bold">
+                  {{ item.netPay | number:'1.2-2' }} {{ currency.currencySymbol() }}
+                </span>
+              </td>
+              <td>
+                <span class="hr-badge badge-neutral">
+                  <i class="fas fa-check-circle text-success me-1"></i>{{ item.daysPresent }}d
+                </span>
+                @if (item.daysAbsent > 0) {
+                  <span class="hr-badge badge-danger ms-1">
+                    {{ item.daysAbsent }}d abs
+                  </span>
+                }
+              </td>
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary" (click)="view.emit(item)">
+                  <i class="fas fa-eye me-1"></i> {{ ts.t().payroll.viewDetails }}
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

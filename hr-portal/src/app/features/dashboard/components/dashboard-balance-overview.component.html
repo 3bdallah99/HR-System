@@ -1,0 +1,40 @@
+<!-- Quick Balance Overview -->
+<div class="hr-table-card h-100">
+  <div class="table-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <i class="fas fa-umbrella-beach text-primary"></i>
+      <span class="fw-bold">{{ ts.t().dashboard.myLeaveBalances }}</span>
+    </div>
+    <a routerLink="/leaves/balances" class="small text-decoration-none fw-semibold d-inline-flex align-items-center gap-1">
+      <span>{{ ts.t().dashboard.allBalances }}</span>
+      <i class="fas" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
+    </a>
+  </div>
+  <div class="card-body p-3">
+    <div *ngIf="isLoadingEmployee()" class="text-center py-4">
+      <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+      <span class="text-muted small">{{ ts.t().common.loading }}</span>
+    </div>
+
+    <app-empty-state *ngIf="!isLoadingEmployee() && leaveBalances().length === 0"
+                     icon="fa-hourglass-half" [compact]="true"
+                     [message]="ts.t().dashboard.noActiveLeaveQuota" />
+
+    <div *ngIf="!isLoadingEmployee() && leaveBalances().length > 0" class="d-flex flex-column gap-3">
+      <div *ngFor="let b of leaveBalances()" class="p-3 border rounded-3 bg-surface shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold text-strong small">{{ b.leaveType | leaveType }} {{ ts.t().common.leave }}</span>
+          <span class="small bg-muted px-2 py-1 rounded financial-num">
+            <strong class="text-primary">{{ b.remainingDays }}</strong> / {{ b.totalDays }} {{ ts.t().dashboard.daysLeft }}
+          </span>
+        </div>
+        <div class="progress rounded-pill bg-muted" style="height: 8px;">
+          <div
+            class="progress-bar rounded-pill"
+            [ngClass]="b.remainingDays > 5 ? 'bg-success' : (b.remainingDays > 0 ? 'bg-warning' : 'bg-danger')"
+            [style.width.%]="(b.remainingDays / b.totalDays) * 100"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

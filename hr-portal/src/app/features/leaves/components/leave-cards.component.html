@@ -1,0 +1,52 @@
+<div class="row g-4 mb-4">
+  @if (loading()) {
+    @for (i of [1,2,3,4]; track i) {
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="leave-card-modern p-4 rounded-4 shadow-sm">
+          <div class="skeleton-text w-50 mb-3"></div>
+          <div class="skeleton-text w-100 mb-2"></div>
+          <div class="skeleton-text w-75"></div>
+        </div>
+      </div>
+    }
+  }
+
+  @if (!loading() && items().length > 0) {
+    @for (item of items(); track item.id) {
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="leave-card-modern p-4 rounded-4 shadow-sm position-relative" (click)="view.emit(item)">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <h5 class="fw-bold mb-1 text-card-title">{{ item.employeeName || ts.t().common.employee }}</h5>
+              <span class="small text-muted">{{ item.departmentName || '-' }}</span>
+            </div>
+
+            <app-status-badge [status]="item.status" />
+          </div>
+
+          <div class="leave-details-box p-3 rounded-3 bg-surface border mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted small"><i class="fas fa-tag me-1 text-primary"></i> {{ ts.t().leaves.leaveTypeLabel }}</span>
+              <strong class="text-primary">{{ item.leaveType | leaveType }}</strong>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="text-muted small"><i class="fas fa-calendar-alt me-1 text-info"></i> {{ ts.t().leaves.periodLabel }}</span>
+              <span class="small font-monospace">{{ item.startDate | appDate:'shortDate' }} - {{ item.endDate | appDate:'shortDate' }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-muted small"><i class="fas fa-clock me-1 text-warning"></i> {{ ts.t().leaves.daysLabel }}</span>
+              <span class="badge bg-secondary bg-opacity-10 text-strong rounded-pill">{{ item.totalDays || 1 }} {{ ts.t().leaves.day }}</span>
+            </div>
+          </div>
+
+          <div class="pt-2 border-top d-flex justify-content-between align-items-center text-muted small">
+            <span class="text-truncate" style="max-width: 180px;">{{ item.reason || ts.t().leaves.noReason }}</span>
+            <span class="text-primary fw-bold click-hint">
+              {{ ts.t().leaves.details }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

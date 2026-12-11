@@ -1,0 +1,86 @@
+.dashboard-shortcut-card {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  padding: 0.85rem 1.05rem;
+  background: var(--bg-surface-elevated, var(--bg-surface));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+
+    .shortcut-arrow {
+      color: var(--primary);
+      transform: translateX(var(--arrow-dir, -3px));
+    }
+  }
+
+  .shortcut-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  .shortcut-content {
+    flex: 1;
+    min-width: 0;
+
+    .shortcut-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.2rem;
+    }
+
+    .shortcut-desc {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+  }
+
+  .shortcut-arrow {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+}
+
+:host-context([dir="ltr"]) .dashboard-shortcut-card:hover .shortcut-arrow {
+  --arrow-dir: 3px;
+}
+
+.dashboard-callout {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px dashed rgba(99, 102, 241, 0.28);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+
+  i {
+    font-size: 1rem;
+    color: var(--primary);
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+  }
+
+  strong {
+    color: var(--text-primary);
+  }
+}

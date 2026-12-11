@@ -1,411 +1,30 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { Department, SaveDepartmentDto } from '../../core/models';
 import { DepartmentService } from '../../core/services/department.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import { DepartmentFiltersComponent } from './components/department-filters.component';
+import { DepartmentFormComponent, DepartmentForm } from './components/department-form.component';
+import { DepartmentCardsComponent } from './components/department-cards.component';
+import { DepartmentTableComponent } from './components/department-table.component';
+import { DepartmentDetailsModalComponent } from './components/department-details-modal.component';
 
-import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+/** Departments: list (cards or table), search, add/edit/delete and a details popup. */
 @Component({
   selector: 'app-department-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EmptyStateComponent],
-  template: `
-    <div class="page-container" [class.rtl]="ts.isRtl()">
-      <!-- Header -->
-      <div class="hr-page-header mb-4">
-        <div class="header-content">
-          <h2 class="page-title mb-0">{{ ts.t().departments.departments }}</h2>
-          <p class="page-subtitle mb-0">{{ ts.t().departments.manageOrganizationalStructureAnd }}</p>
-        </div>
-
-        <div class="header-actions">
-          <!-- View Switcher -->
-          <div class="view-mode-toggle btn-group p-1 rounded-pill bg-surface border">
-            <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')">
-              <i class="fas fa-list me-1"></i> {{ ts.t().departments.table }}
-            </button>
-            <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'cards'" (click)="viewMode.set('cards')">
-              <i class="fas fa-th-large me-1"></i> {{ ts.t().departments.cards }}
-            </button>
-          </div>
-
-          <!-- Add Button -->
-          <button class="btn btn-primary d-flex align-items-center gap-2" (click)="toggleForm()">
-            <i class="fas fa-plus"></i>
-            {{ ts.t().departments.addDepartment }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Search & Stats Toolbar -->
-      <div class="hr-filter-bar mb-4" style="grid-template-columns: 2fr auto; align-items: end;">
-        <div class="filter-item">
-          <label class="filter-label">{{ ts.t().common.search }}</label>
-          <div class="input-group">
-            <span class="input-group-text bg-transparent border-end-0 text-muted">
-              <i class="fas fa-search"></i>
-            </span>
-            <input type="text" class="form-control border-start-0" 
-                   [placeholder]="ts.t().departments.searchDepartmentsByName"
-                   [value]="searchTerm()" (input)="updateSearch($event)">
-          </div>
-        </div>
-        <div class="filter-item text-md-end text-muted small align-self-center pb-2">
-          <span>{{ ts.t().departments.totalDepartments }} <strong class="text-primary financial-num">{{ filteredData().length }}</strong></span>
-        </div>
-      </div>
-
-      <!-- Slide-in Add/Edit Form -->
-      <div class="form-card-container mb-4" [class.show]="showForm()">
-        <div class="card premium-card border-0 shadow-lg rounded-4 overflow-hidden">
-          <div class="card-header border-0 bg-gradient-primary text-white p-4">
-            <div class="d-flex justify-content-between align-items-center">
-              <div>
-                <h5 class="fw-bold mb-1">
-                  {{ editingId() ? (ts.t().departments.editDepartment) : (ts.t().departments.newDepartment) }}
-                </h5>
-                <p class="small text-white-50 mb-0">{{ ts.t().departments.enterTheDepartmentTitle }}</p>
-              </div>
-              <button class="btn btn-sm btn-light btn-close-white rounded-circle" (click)="closeForm()">
-                <i class="fas fa-times"></i>
-              </button>
-            </div>
-          </div>
-
-          <div class="card-body p-4">
-            <form [formGroup]="form" (ngSubmit)="onSubmit()">
-              <div class="row g-3">
-                <div class="col-md-12">
-                  <div class="form-floating">
-                    <input type="text" class="form-control rounded-3" id="deptName" formControlName="name" placeholder=" ">
-                    <label for="deptName">{{ ts.t().departments.departmentName }} *</label>
-                  </div>
-                </div>
-              </div>
-
-              <div class="d-flex justify-content-end mt-4 gap-2">
-                <button type="button" class="btn btn-light rounded-pill px-4" (click)="closeForm()">
-                  {{ ts.t().common.cancel }}
-                </button>
-                <button type="submit" class="btn btn-primary btn-premium rounded-pill px-5" [disabled]="form.invalid || submitting()">
-                  <i class="fas fa-spinner fa-spin me-2" *ngIf="submitting()"></i>
-                  {{ ts.t().departments.saveDepartment }}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- VIEW 1: Cards Grid -->
-      @if (viewMode() === 'cards') {
-        <div class="row g-4 mb-4">
-          @if (loading()) {
-            @for (i of [1,2,3,4]; track i) {
-              <div class="col-12 col-md-6 col-xl-3">
-                <div class="dept-card-modern p-4 rounded-4 shadow-sm">
-                  <div class="skeleton-circle mb-3"></div>
-                  <div class="skeleton-text w-75 mb-2"></div>
-                  <div class="skeleton-text w-50"></div>
-                </div>
-              </div>
-            }
-          }
-
-          @if (!loading() && filteredData().length > 0) {
-            @for (item of filteredData(); track item.id) {
-              <div class="col-12 col-md-6 col-xl-4">
-                <div class="dept-card-modern p-4 rounded-4 shadow-sm position-relative" (click)="viewDepartmentDetails(item)">
-                  <div class="d-flex justify-content-between align-items-start mb-3">
-                    <div class="d-flex gap-3 align-items-center">
-                      <div class="dept-icon-box" [style.background]="getDeptGradient(item.id)">
-                        <i class="fas fa-sitemap"></i>
-                      </div>
-                      <div>
-                        <h5 class="fw-bold mb-1 text-card-title">{{ item.name }}</h5>
-                        <span class="small text-muted">ID: #DEPT-{{ item.id }}</span>
-                      </div>
-                    </div>
-
-                    <div class="dropdown" (click)="$event.stopPropagation()">
-                      <button class="btn btn-sm btn-icon btn-light rounded-circle" (click)="edit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
-                        <i class="fas fa-pen text-primary"></i>
-                      </button>
-                      <button class="btn btn-sm btn-icon btn-light rounded-circle ms-1" (click)="delete(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
-                        <i class="fas fa-trash text-danger"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Metrics -->
-                  <div class="row g-2 text-center mt-3 pt-3 border-top">
-                    <div class="col-6 border-end">
-                      <div class="fs-4 fw-bold text-primary">{{ item.employeeCount || 0 }}</div>
-                      <small class="text-muted">{{ ts.t().departments.employees }}</small>
-                    </div>
-                    <div class="col-6">
-                      <div class="fs-4 fw-bold text-info">{{ item.positionCount || 0 }}</div>
-                      <small class="text-muted">{{ ts.t().departments.positions }}</small>
-                    </div>
-                  </div>
-
-                  <div class="pt-3 mt-3 border-top d-flex justify-content-between align-items-center text-muted small">
-                    <span class="text-primary fw-bold click-hint">
-                      {{ ts.t().departments.viewStructure }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            }
-          }
-        </div>
-      }
-
-      <!-- VIEW 2: Modern Table -->
-      @if (viewMode() === 'table') {
-        <div class="hr-table-card mb-4">
-          <div class="table-responsive">
-            <table class="hr-table">
-              <thead>
-                <tr>
-                  <th>{{ ts.t().departments.departmentName }}</th>
-                  <th>{{ ts.t().departments.employees }}</th>
-                  <th>{{ ts.t().departments.positions }}</th>
-                  <th class="text-end">{{ ts.t().common.actions }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @if (loading()) {
-                  @for (i of [1,2,3]; track i) {
-                    <tr>
-                      <td><div class="skeleton-text w-75"></div></td>
-                      <td><div class="skeleton-text w-25"></div></td>
-                      <td><div class="skeleton-text w-25"></div></td>
-                      <td class="text-end"><div class="skeleton-text w-50 d-inline-block"></div></td>
-                    </tr>
-                  }
-                }
-
-                @if (!loading() && filteredData().length > 0) {
-                  @for (item of filteredData(); track item.id) {
-                    <tr class="modern-row" (click)="viewDepartmentDetails(item)">
-                      <td>
-                        <div class="d-flex align-items-center">
-                          <div class="dept-icon-box sm me-3" [class.ms-3]="ts.isRtl()" [class.me-3]="!ts.isRtl()" [style.background]="getDeptGradient(item.id)">
-                            <i class="fas fa-sitemap"></i>
-                          </div>
-                          <div>
-                            <div class="fw-bold text-card-title hover-underline">{{ item.name }}</div>
-                            <small class="text-muted">ID: #DEPT-{{ item.id }}</small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <span class="hr-badge badge-neutral">
-                          <i class="fas fa-users me-1"></i> {{ item.employeeCount || 0 }} {{ ts.t().departments.employees }}
-                        </span>
-                      </td>
-                      <td>
-                        <span class="hr-badge badge-info">
-                          <i class="fas fa-briefcase me-1"></i> {{ item.positionCount || 0 }} {{ ts.t().departments.positions }}
-                        </span>
-                      </td>
-                      <td class="text-end" (click)="$event.stopPropagation()">
-                        <div class="btn-group btn-group-sm">
-                          <button class="btn btn-sm btn-outline-primary" (click)="edit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
-                            <i class="fas fa-pen"></i>
-                          </button>
-                          <button class="btn btn-sm btn-outline-danger" (click)="delete(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
-                            <i class="fas fa-trash"></i>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                }
-
-                @if (!loading() && filteredData().length === 0) {
-                  <tr>
-                    <td colspan="4" class="text-center py-5">
-                      <app-empty-state icon="fa-sitemap"
-                                       [title]="ts.t().departments.noDepartmentsFound" />
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      }
-
-      <!-- DEPARTMENT DETAILS POPUP MODAL -->
-      @if (selectedDept(); as dept) {
-        <div class="modal-backdrop-custom" (click)="closeDepartmentDetails()">
-          <div class="employee-detail-modal shadow-2xl rounded-4 overflow-hidden" (click)="$event.stopPropagation()">
-            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="getDeptGradient(dept.id)">
-              <button class="btn-close-modal rounded-circle" (click)="closeDepartmentDetails()">
-                <i class="fas fa-times"></i>
-              </button>
-              <div class="d-flex align-items-center gap-3 mt-2">
-                <div class="large-avatar-circle shadow-lg">
-                  <i class="fas fa-building fa-lg"></i>
-                </div>
-                <div>
-                  <h3 class="fw-bold mb-1">{{ dept.name }}</h3>
-                  <span class="badge bg-surface text-strong rounded-pill px-3 py-1">
-                    {{ ts.t().departments.codeLabel }} #DEPT-{{ dept.id }}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="modal-profile-body p-4">
-              <h6 class="text-uppercase text-muted fw-bold mb-3 small">
-                {{ ts.t().departments.departmentStatistics }}
-              </h6>
-
-              <div class="row g-3 mb-4">
-                <div class="col-md-6">
-                  <div class="info-box p-3 rounded-3 bg-surface border">
-                    <div class="d-flex align-items-center gap-3">
-                      <div class="info-icon text-primary bg-primary bg-opacity-10 rounded-circle">
-                        <i class="fas fa-users"></i>
-                      </div>
-                      <div>
-                        <small class="text-muted d-block">{{ ts.t().departments.employeeCount }}</small>
-                        <span class="fs-4 fw-bold text-primary">{{ dept.employeeCount || 0 }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="col-md-6">
-                  <div class="info-box p-3 rounded-3 bg-surface border">
-                    <div class="d-flex align-items-center gap-3">
-                      <div class="info-icon text-info bg-info bg-opacity-10 rounded-circle">
-                        <i class="fas fa-briefcase"></i>
-                      </div>
-                      <div>
-                        <small class="text-muted d-block">{{ ts.t().departments.positionCount }}</small>
-                        <span class="fs-4 fw-bold text-info">{{ dept.positionCount || 0 }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Action Buttons -->
-              <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-                <button class="btn btn-outline-danger rounded-pill px-4" (click)="delete(dept.id); closeDepartmentDetails()">
-                  <i class="fas fa-trash me-1"></i> {{ ts.t().common.delete }}
-                </button>
-                <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit(dept); closeDepartmentDetails()">
-                  <i class="fas fa-pen me-1"></i> {{ ts.t().common.edit }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      }
-    </div>
-  `,
-  styles: [`
-    .page-container { padding: 1.5rem 0; background-color: transparent; font-family: inherit; }
-    .rtl { direction: rtl; }
-    .rtl .text-end { text-align: left !important; }
-
-    .btn-premium {
-      background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
-      border: none;
-      transition: all 0.25s ease;
-      color: white;
-    }
-    .btn-premium:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px -4px rgba(59, 130, 246, 0.5);
-      color: white;
-    }
-
-    .view-mode-toggle { background: var(--bg-surface-solid, #ffffff); }
-    .view-mode-toggle .btn { border: none; color: var(--text-secondary, #64748b); font-weight: 500; }
-    .view-mode-toggle .btn.active { background: var(--accent); color: #ffffff; }
-
-    .toolbar-card, .dept-card-modern, .modern-table-card {
-      background: var(--bg-surface-solid, #ffffff);
-      border: 1px solid var(--border-color, rgba(226, 232, 240, 0.8)) !important;
-    }
-
-    .dept-card-modern {
-      cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .dept-card-modern:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.15) !important;
-      border-color: var(--accent) !important;
-    }
-
-    .dept-icon-box {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      color: white;
-      font-size: 1.2rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-    }
-    .dept-icon-box.sm { width: 40px; height: 40px; font-size: 1rem; }
-
-    .glass-input-group {
-      background: rgba(0, 0, 0, 0.03);
-      border-radius: 12px;
-      border: 1px solid var(--border-color, #e2e8f0);
-    }
-
-    .modern-table thead th {
-      border-bottom: 2px solid var(--border-color, #e2e8f0);
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: var(--text-secondary, #64748b);
-      background: transparent;
-    }
-    .modern-row { cursor: pointer; transition: all 0.2s ease; }
-    .modern-row:hover { background-color: rgba(59, 130, 246, 0.04) !important; }
-    .modern-row:hover .hover-underline { color: var(--accent) !important; }
-
-    .form-card-container {
-      max-height: 0;
-      opacity: 0;
-      overflow: hidden;
-      transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
-    }
-    .form-card-container.show { max-height: 800px; opacity: 1; overflow: visible; }
-
-    .modal-backdrop-custom {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(8px); z-index: 1050; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
-    }
-    .employee-detail-modal {
-      width: 100%; max-width: 600px; background: var(--bg-surface-solid, #ffffff);
-      border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
-    }
-    .btn-close-modal {
-      position: absolute; top: 1rem; inset-inline-end: 1rem; width: 36px; height: 36px;
-      background: rgba(0, 0, 0, 0.25); border: none; color: white; display: flex; align-items: center; justify-content: center;
-    }
-    .large-avatar-circle {
-      width: 64px; height: 64px; border-radius: 18px; background: rgba(255, 255, 255, 0.2);
-      backdrop-filter: blur(10px); color: white; display: flex; align-items: center; justify-content: center;
-    }
-    .info-icon { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; }
-  `]
+  imports: [
+    DepartmentFiltersComponent,
+    DepartmentFormComponent,
+    DepartmentCardsComponent,
+    DepartmentTableComponent,
+    DepartmentDetailsModalComponent
+  ],
+  templateUrl: './department-list.component.html',
+  styleUrl: './department-list.component.scss'
 })
 export class DepartmentListComponent implements OnInit {
   ts = inject(TranslationService);
@@ -424,7 +43,7 @@ export class DepartmentListComponent implements OnInit {
   viewMode = signal<'cards' | 'table'>('cards');
   selectedDept = signal<Department | null>(null);
 
-  form = this.fb.nonNullable.group({
+  form: DepartmentForm = this.fb.nonNullable.group({
     name: ['', Validators.required]
   });
 
@@ -435,17 +54,6 @@ export class DepartmentListComponent implements OnInit {
       item.name?.toLowerCase().includes(term) 
     );
   });
-
-  deptGradients = [
-    'linear-gradient(135deg, #0ea5e9 0%, var(--accent) 100%)',
-    'linear-gradient(135deg, #8b5cf6 0%, var(--primary-light) 100%)',
-    'linear-gradient(135deg, var(--success) 0%, #059669 100%)',
-    'linear-gradient(135deg, var(--warning) 0%, #d97706 100%)'
-  ];
-
-  getDeptGradient(id: number): string {
-    return this.deptGradients[(id || 0) % this.deptGradients.length];
-  }
 
   ngOnInit() {
     this.loadData();
@@ -465,8 +73,8 @@ export class DepartmentListComponent implements OnInit {
     });
   }
 
-  updateSearch(event: Event) {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
+  onSearch(term: string) {
+    this.searchTerm.set(term);
   }
 
   viewDepartmentDetails(item: Department) {

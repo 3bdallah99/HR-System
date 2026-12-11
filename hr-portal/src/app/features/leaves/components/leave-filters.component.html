@@ -1,0 +1,27 @@
+<div class="hr-filter-bar mb-4" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) auto; align-items: end;">
+  <div class="filter-item">
+    <label class="filter-label">{{ ts.t().common.search }}</label>
+    <div class="input-group">
+      <span class="input-group-text bg-transparent border-end-0 text-muted">
+        <i class="fas fa-search"></i>
+      </span>
+      <input type="text" class="form-control border-start-0" 
+             [placeholder]="ts.t().leaves.searchByNameOr"
+             [value]="searchTerm()" (input)="onSearchInput($event)">
+    </div>
+  </div>
+
+  <div class="filter-item">
+    <label class="filter-label">{{ ts.t().leaves.status }}</label>
+    <select class="form-select" (change)="onStatusPicked($event)">
+      <option value="" [selected]="status() === ''">{{ ts.t().leaves.allStatuses }}</option>
+      <option value="Pending" [selected]="status() === 'Pending'">{{ ts.t().leaves.pending }}</option>
+      <option value="Approved" [selected]="status() === 'Approved'">{{ ts.t().leaves.approved }}</option>
+      <option value="Rejected" [selected]="status() === 'Rejected'">{{ ts.t().leaves.rejected }}</option>
+    </select>
+  </div>
+
+  <div class="filter-item text-md-end text-muted small align-self-center pb-2">
+    <span>{{ ts.t().leaves.totalRequests }} <strong class="text-primary financial-num">{{ total() }}</strong></span>
+  </div>
+</div>

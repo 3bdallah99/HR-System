@@ -1,0 +1,76 @@
+<div class="page-container" [class.rtl]="ts.isRtl()">
+  <!-- Top Header & Actions -->
+  <div class="hr-page-header mb-4">
+    <div class="header-content">
+      <h2 class="page-title mb-0">{{ ts.t().employees.employeeDirectory }}</h2>
+      <p class="page-subtitle mb-0">{{ ts.t().employees.manageAndViewAll }}</p>
+    </div>
+
+    <div class="header-actions">
+      <!-- View Mode Switcher -->
+      <div class="view-mode-toggle btn-group p-1 rounded-pill bg-surface border">
+        <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')">
+          <i class="fas fa-list me-1"></i> {{ ts.t().employees.table }}
+        </button>
+        <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'cards'" (click)="viewMode.set('cards')">
+          <i class="fas fa-th-large me-1"></i> {{ ts.t().employees.cards }}
+        </button>
+      </div>
+
+      <!-- Add Button -->
+      <button class="btn btn-primary d-flex align-items-center gap-2" (click)="toggleForm()">
+        <i class="fas fa-user-plus"></i>
+        {{ ts.t().employees.addEmployee }}
+      </button>
+    </div>
+  </div>
+  <app-employee-filters
+    [searchTerm]="searchTerm()"
+    [departmentId]="selectedDepartmentId()"
+    [departments]="departments()"
+    [totalCount]="totalCount()"
+    (search)="onSearch($event)"
+    (departmentChange)="onFilterDepartment($event)" />
+
+  <app-employee-form
+    [form]="form"
+    [show]="showForm()"
+    [editingId]="editingId()"
+    [submitting]="submitting()"
+    [departments]="departments()"
+    [positions]="filteredPositions()"
+    (save)="onSubmit()"
+    (cancel)="closeForm()"
+    (departmentChange)="onDepartmentChange()" />
+
+  @if (viewMode() === 'cards') {
+    <app-employee-cards
+      [items]="data()"
+      [loading]="loading()"
+      (view)="viewEmployeeDetails($event)"
+      (edit)="edit($event)"
+      (remove)="delete($event)" />
+  }
+
+  @if (viewMode() === 'table') {
+    <app-employee-table
+      [items]="data()"
+      [loading]="loading()"
+      (view)="viewEmployeeDetails($event)"
+      (edit)="edit($event)"
+      (remove)="delete($event)" />
+  }
+
+  <!-- Pagination -->
+  @if (!loading()) {
+    <app-paginator [page]="page()" [pageSize]="pageSize()" [total]="totalCount()" (pageChange)="goToPage($event)" />
+  }
+
+  @if (selectedEmployee(); as emp) {
+    <app-employee-details-modal
+      [employee]="emp"
+      (closed)="closeEmployeeDetails()"
+      (edit)="edit($event)"
+      (remove)="delete($event)" />
+  }
+</div>

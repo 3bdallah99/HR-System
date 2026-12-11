@@ -1,0 +1,51 @@
+<!-- Quick Navigation & Highlights -->
+<div class="hr-table-card h-100 d-flex flex-column">
+  <div class="table-card-header py-3">
+    <span class="fw-bold d-flex align-items-center gap-2">
+      <i class="fas fa-bolt text-warning"></i>
+      <span>{{ ts.t().dashboard.hrOpsShortcuts }}</span>
+    </span>
+  </div>
+  <div class="card-body p-3 d-flex flex-column gap-3 flex-grow-1">
+    <a routerLink="/payroll/salary-structures" class="dashboard-shortcut-card">
+      <div class="shortcut-icon-box text-primary bg-primary bg-opacity-10">
+        <i class="fas fa-sliders"></i>
+      </div>
+      <div class="shortcut-content">
+        <div class="shortcut-title">{{ ts.t().dashboard.salaryStructureDesigner }}</div>
+        <div class="shortcut-desc">{{ ts.t().dashboard.configureAllowances }}</div>
+      </div>
+      <i class="fas shortcut-arrow" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
+    </a>
+
+    <a routerLink="/attendance" class="dashboard-shortcut-card">
+      <div class="shortcut-icon-box text-warning bg-warning bg-opacity-10">
+        <i class="fas fa-user-clock"></i>
+      </div>
+      <div class="shortcut-content">
+        <div class="shortcut-title">{{ ts.t().dashboard.departmentAttendance }}</div>
+        <div class="shortcut-desc">{{ ts.t().dashboard.dailyPunches }}</div>
+      </div>
+      <i class="fas shortcut-arrow" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
+    </a>
+
+    <a routerLink="/payroll/payslips" class="dashboard-shortcut-card">
+      <div class="shortcut-icon-box text-success bg-success bg-opacity-10">
+        <i class="fas fa-file-invoice-dollar"></i>
+      </div>
+      <div class="shortcut-content">
+        <div class="shortcut-title">{{ ts.t().dashboard.monthlyPayslips }}</div>
+        <div class="shortcut-desc">{{ ts.t().dashboard.inspectPayslips }}</div>
+      </div>
+      <i class="fas shortcut-arrow" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
+    </a>
+
+    <div class="dashboard-callout mt-auto">
+      <i class="fas fa-info-circle"></i>
+      <div>
+        <strong>{{ ts.t().dashboard.tardinessRuleActive }}</strong>
+        <span> {{ ts.t().dashboard.freeGraceAllowance }}</span>
+      </div>
+    </div>
+  </div>
+</div>

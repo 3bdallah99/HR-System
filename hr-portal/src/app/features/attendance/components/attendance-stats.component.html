@@ -1,0 +1,42 @@
+<!-- KPI Statistics Cards (Reflecting selected day) -->
+<div class="hr-stats-grid mb-4">
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().attendance.present }}</span>
+      <span class="stat-value text-success">{{ stats().present }}</span>
+    </div>
+    <div class="stat-icon icon-success">
+      <i class="fas fa-check-circle"></i>
+    </div>
+  </div>
+
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().attendance.late }}</span>
+      <span class="stat-value text-warning">{{ stats().late }}</span>
+    </div>
+    <div class="stat-icon icon-warning">
+      <i class="fas fa-clock"></i>
+    </div>
+  </div>
+
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().attendance.absent }}</span>
+      <span class="stat-value text-danger">{{ stats().absent }}</span>
+    </div>
+    <div class="stat-icon icon-danger">
+      <i class="fas fa-times-circle"></i>
+    </div>
+  </div>
+
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().attendance.onLeave }}</span>
+      <span class="stat-value text-info">{{ stats().onLeave }}</span>
+    </div>
+    <div class="stat-icon icon-info">
+      <i class="fas fa-plane-departure"></i>
+    </div>
+  </div>
+</div>

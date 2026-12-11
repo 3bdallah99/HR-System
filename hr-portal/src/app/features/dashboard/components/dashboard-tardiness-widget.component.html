@@ -1,0 +1,53 @@
+<!-- Tardiness Gauge Widget -->
+<div class="hr-table-card h-100">
+  <div class="table-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <i class="fas fa-stopwatch text-warning"></i>
+      <span class="fw-bold">{{ ts.t().dashboard.myMonthlyTardiness }}</span>
+    </div>
+    <span class="hr-badge badge-neutral">{{ ts.t().common.month }} {{ month() }}</span>
+  </div>
+  <div class="card-body p-4 d-flex flex-column justify-content-between">
+    <div *ngIf="isLoadingEmployee()">
+      <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+      <span class="text-muted small">{{ ts.t().common.loading }}</span>
+    </div>
+
+    <div *ngIf="!isLoadingEmployee() && tardinessSummary() as tData">
+      <div class="d-flex justify-content-between align-items-end mb-2">
+        <div>
+          <span class="fs-1 fw-bold financial-num" [ngClass]="tData.totalLateMinutes > 60 ? 'text-danger' : 'text-success'">
+            {{ tData.totalLateMinutes }}
+          </span>
+          <span class="text-muted fs-6"> / 60 {{ ts.t().dashboard.minsUsed }}</span>
+        </div>
+
+        <span *ngIf="tData.deductibleMinutes > 0" class="hr-badge badge-danger">
+          <i class="fas fa-triangle-exclamation" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ tData.deductibleMinutes }} {{ ts.t().dashboard.minDeductible }}
+        </span>
+        <span *ngIf="tData.deductibleMinutes === 0" class="hr-badge badge-success">
+          <i class="fas fa-shield-halved" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ ts.t().dashboard.withinFreeAllowance }}
+        </span>
+      </div>
+
+      <!-- Visual Progress Bar -->
+      <div class="progress mb-3 rounded-pill bg-muted" style="height: 10px;">
+        <div
+          class="progress-bar rounded-pill"
+          [ngClass]="tardinessProgressClass(tData)"
+          role="progressbar"
+          [style.width.%]="tardinessPercentage(tData)"></div>
+      </div>
+
+      <div class="d-flex justify-content-between text-muted small">
+        <span><i class="fas fa-history" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ tData.lateOccurrences }} {{ ts.t().dashboard.tardyInstances }}</span>
+        <span>{{ ts.t().dashboard.allowanceFree }}</span>
+      </div>
+    </div>
+
+    <div class="alert alert-light border mt-3 mb-0 small text-muted">
+      <i class="fas fa-lightbulb text-warning" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
+      {{ ts.t().dashboard.tardinessNote }}
+    </div>
+  </div>
+</div>

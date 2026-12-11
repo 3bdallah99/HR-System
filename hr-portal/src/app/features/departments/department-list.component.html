@@ -1,0 +1,67 @@
+<div class="page-container" [class.rtl]="ts.isRtl()">
+  <!-- Header -->
+  <div class="hr-page-header mb-4">
+    <div class="header-content">
+      <h2 class="page-title mb-0">{{ ts.t().departments.departments }}</h2>
+      <p class="page-subtitle mb-0">{{ ts.t().departments.manageOrganizationalStructureAnd }}</p>
+    </div>
+
+    <div class="header-actions">
+      <!-- View Switcher -->
+      <div class="view-mode-toggle btn-group p-1 rounded-pill bg-surface border">
+        <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')">
+          <i class="fas fa-list me-1"></i> {{ ts.t().departments.table }}
+        </button>
+        <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'cards'" (click)="viewMode.set('cards')">
+          <i class="fas fa-th-large me-1"></i> {{ ts.t().departments.cards }}
+        </button>
+      </div>
+
+      <!-- Add Button -->
+      <button class="btn btn-primary d-flex align-items-center gap-2" (click)="toggleForm()">
+        <i class="fas fa-plus"></i>
+        {{ ts.t().departments.addDepartment }}
+      </button>
+    </div>
+  </div>
+
+
+  <app-department-filters
+    [searchTerm]="searchTerm()"
+    [total]="filteredData().length"
+    (search)="onSearch($event)" />
+
+  <app-department-form
+    [form]="form"
+    [show]="showForm()"
+    [editingId]="editingId()"
+    [submitting]="submitting()"
+    (save)="onSubmit()"
+    (cancel)="closeForm()" />
+
+  @if (viewMode() === 'cards') {
+    <app-department-cards
+      [items]="filteredData()"
+      [loading]="loading()"
+      (view)="viewDepartmentDetails($event)"
+      (edit)="edit($event)"
+      (remove)="delete($event)" />
+  }
+
+  @if (viewMode() === 'table') {
+    <app-department-table
+      [items]="filteredData()"
+      [loading]="loading()"
+      (view)="viewDepartmentDetails($event)"
+      (edit)="edit($event)"
+      (remove)="delete($event)" />
+  }
+
+  @if (selectedDept(); as dept) {
+    <app-department-details-modal
+      [department]="dept"
+      (closed)="closeDepartmentDetails()"
+      (edit)="edit($event)"
+      (remove)="delete($event)" />
+  }
+</div>

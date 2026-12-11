@@ -1,0 +1,84 @@
+<div class="dashboard-page" [dir]="ts.isRtl() ? 'rtl' : 'ltr'">
+  <!-- Page Header -->
+  <div class="hr-page-header mb-4">
+    <div class="header-content">
+      <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+        <h2 class="header-title mb-0">
+          <span>{{ ts.t().dashboard.welcomeBack }}{{ ts.isRtl() ? '،' : ',' }}</span>
+          <bdi class="fw-bold">{{ userName() }}</bdi>
+        </h2>
+        <span class="hr-badge" [ngClass]="isHR() ? 'badge-info' : 'badge-success'">
+          {{ userRole() }}
+        </span>
+      </div>
+      <p class="header-subtitle mb-0 d-flex align-items-center gap-2 flex-wrap">
+        <span class="d-inline-flex align-items-center gap-1">
+          <i class="fas fa-calendar-day text-primary"></i>
+          <bdi>{{ formattedDate() }}</bdi>
+        </span>
+        <span class="text-muted opacity-50">&middot;</span>
+        <span>{{ ts.t().dashboard.realTimeTelemetry }}</span>
+      </p>
+    </div>
+
+    <!-- Quick Actions (HR) -->
+    <div *ngIf="isHR()" class="header-actions">
+      <a routerLink="/payroll/run" class="btn btn-outline-primary d-inline-flex align-items-center gap-2">
+        <i class="fas fa-play"></i>
+        <span>{{ ts.t().dashboard.runPayroll }}</span>
+      </a>
+      <a routerLink="/employees" class="btn btn-primary d-inline-flex align-items-center gap-2">
+        <i class="fas fa-user-plus"></i>
+        <span>{{ ts.t().dashboard.manageEmployees }}</span>
+      </a>
+    </div>
+
+    <!-- Quick Actions (Employee) -->
+    <div *ngIf="!isHR()" class="header-actions">
+      <a routerLink="/leaves" class="btn btn-primary d-inline-flex align-items-center gap-2">
+        <i class="fas fa-paper-plane"></i>
+        <span>{{ ts.t().common.requestLeave }}</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- HR ADMIN DASHBOARD                                      -->
+  <!-- ======================================================== -->
+  <ng-container *ngIf="isHR()">
+    <!-- KPI Stat Cards Row -->
+    <app-dashboard-hr-stats
+      [totalEmployees]="totalEmployees()"
+      [totalDepartments]="totalDepartments()"
+      [pendingLeavesCount]="pendingLeavesCount()"
+      [monthlyDisbursed]="monthlyDisbursed()" />
+    <div class="row g-4 mb-4">
+      <app-dashboard-pending-approvals
+        [pendingLeaves]="pendingLeaves()"
+        [isLoadingHR]="isLoadingHR()"
+        (approve)="quickApprove($event)" />
+
+      <app-dashboard-shortcuts />
+    </div>
+  </ng-container>
+
+  <!-- ======================================================== -->
+  <!-- EMPLOYEE SELF-SERVICE DASHBOARD                          -->
+  <!-- ======================================================== -->
+  <ng-container *ngIf="!isHR()">
+    <!-- Top Telemetry Row: Tardiness + Balance Spotlight -->
+    <div class="row g-4 mb-4">
+      <app-dashboard-tardiness-widget
+        [month]="currentMonth"
+        [tardinessSummary]="tardinessSummary()"
+        [isLoadingEmployee]="isLoadingEmployee()" />
+
+      <app-dashboard-balance-overview
+        [leaveBalances]="leaveBalances()"
+        [isLoadingEmployee]="isLoadingEmployee()" />
+    </div>
+
+    <app-dashboard-recent-leaves
+      [myRecentLeaves]="myRecentLeaves()" />
+  </ng-container>
+</div>

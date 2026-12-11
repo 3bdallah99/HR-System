@@ -1,0 +1,17 @@
+@use 'department-shared';
+
+.dept-card-modern {
+  background: var(--bg-surface-solid, #ffffff);
+  border: 1px solid var(--border-color, rgba(226, 232, 240, 0.8)) !important;
+}
+
+.dept-card-modern {
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dept-card-modern:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.15) !important;
+  border-color: var(--accent) !important;
+}

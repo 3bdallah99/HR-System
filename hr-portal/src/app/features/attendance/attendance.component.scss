@@ -1,0 +1,21 @@
+.attendance-page {
+  padding: 0.5rem 0;
+  font-family: inherit;
+}
+
+.view-tabs-bar .nav-link {
+  color: var(--text-secondary);
+  font-weight: 500;
+  transition: all 0.2s ease;
+  cursor: pointer;
+
+  &.active {
+    background-color: var(--primary) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+}
+
+.dropdown-menu {
+  z-index: 1060;
+}

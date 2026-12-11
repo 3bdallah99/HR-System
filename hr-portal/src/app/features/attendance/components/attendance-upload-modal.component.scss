@@ -1,0 +1,25 @@
+.upload-dropzone {
+  border: 2px dashed var(--border-color);
+  background-color: var(--bg-surface);
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+
+  &:hover, &.dragging {
+    border-color: var(--primary);
+    background-color: var(--primary-subtle);
+  }
+}
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1050;
+}
+
+.modal {
+  z-index: 1055;
+}

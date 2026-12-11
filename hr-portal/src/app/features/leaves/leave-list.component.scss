@@ -1,0 +1,9 @@
+.page-container { padding: 1.5rem 0; background-color: transparent; font-family: inherit; }
+
+.rtl { direction: rtl; }
+
+.view-mode-toggle { background: var(--bg-surface-solid, #ffffff); }
+
+.view-mode-toggle .btn { border: none; color: var(--text-secondary, #64748b); font-weight: 500; }
+
+.view-mode-toggle .btn.active { background: var(--accent); color: #ffffff; }

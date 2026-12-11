@@ -1,0 +1,84 @@
+.badge-mini {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.matrix-table-container {
+  overflow-x: auto;
+  max-height: 650px;
+  position: relative;
+}
+
+.matrix-table {
+  font-size: 0.85rem;
+  border-collapse: separate;
+  border-spacing: 0;
+
+  th, td {
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background-color: var(--table-header-bg) !important;
+  }
+
+  .sticky-col-header, .sticky-col {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 10;
+    min-width: 200px;
+    max-width: 240px;
+    border-inline-end: 2px solid var(--border-color);
+  }
+
+  .sticky-col-header {
+    top: 0;
+    z-index: 25;
+    background-color: var(--table-header-bg) !important;
+  }
+
+  .sticky-col {
+    background-color: var(--bg-surface) !important;
+  }
+
+  tbody tr:hover .sticky-col {
+    background-color: var(--slate-100) !important;
+  }
+
+  .day-col {
+    min-width: 44px;
+    max-width: 48px;
+    padding: 6px 2px;
+  }
+
+  .summary-col, .summary-cell {
+    min-width: 65px;
+    max-width: 80px;
+  }
+
+  .weekend-col, .weekend-cell {
+    background-color: rgba(100, 116, 139, 0.08);
+  }
+
+  .cell-status {
+    height: 38px;
+  }
+}
+
+.hover-underline:hover {
+  text-decoration: underline;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}

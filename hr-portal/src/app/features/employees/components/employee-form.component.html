@@ -1,0 +1,114 @@
+<div class="form-card-container mb-4" [class.show]="show()">
+  <div class="card premium-card border-0 shadow-lg rounded-4 overflow-hidden">
+    <div class="card-header border-0 bg-gradient-primary text-white p-4">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="fw-bold mb-1">
+            {{ editingId() ? (ts.t().employees.editEmployee) : (ts.t().employees.newEmployeeRegistration) }}
+          </h5>
+          <p class="small text-white-50 mb-0">{{ ts.t().employees.fillInTheBasic }}</p>
+        </div>
+        <button class="btn btn-sm btn-light btn-close-white rounded-circle" (click)="cancel.emit()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="card-body p-4">
+      <form [formGroup]="form()" (ngSubmit)="save.emit()">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="form-floating">
+              <input type="text" class="form-control rounded-3" id="name" formControlName="name" placeholder=" ">
+              <label for="name">{{ ts.t().employees.fullName }} *</label>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="form-floating">
+              <input type="email" class="form-control rounded-3" id="email" formControlName="email" placeholder=" ">
+              <label for="email">{{ ts.t().employees.email }} *</label>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="form-floating">
+              <input type="text" class="form-control rounded-3" id="phone" formControlName="phone" placeholder=" ">
+              <label for="phone">{{ ts.t().employees.phone }} *</label>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="form-floating">
+              <input type="text" class="form-control rounded-3" id="address" formControlName="address" placeholder=" ">
+              <label for="address">{{ ts.t().employees.address }} *</label>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="form-floating">
+              <input type="date" class="form-control rounded-3" id="hireDate" formControlName="hireDate" placeholder=" ">
+              <label for="hireDate">{{ ts.t().employees.hireDate }} *</label>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="form-floating">
+              <select class="form-select rounded-3" id="departmentId" formControlName="departmentId" (change)="departmentChange.emit()">
+                <option [ngValue]="null" disabled selected>{{ ts.t().employees.selectDepartment }}</option>
+                @for (dept of departments(); track dept.id) {
+                  <option [ngValue]="dept.id">{{ dept.name }}</option>
+                }
+              </select>
+              <label for="departmentId">{{ ts.t().employees.department }} *</label>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="form-floating">
+              <select class="form-select rounded-3" id="positionId" formControlName="positionId">
+                <option [ngValue]="null" disabled selected>{{ ts.t().employees.selectPosition }}</option>
+                @for (pos of positions(); track pos.id) {
+                  <option [ngValue]="pos.id">{{ pos.title }} ({{ pos.departmentName || (pos.baseSalary | number:'1.2-2') + ' ' + currency.currencySymbol() }})</option>
+                }
+              </select>
+              <label for="positionId">{{ ts.t().employees.position }} *</label>
+            </div>
+          </div>
+
+          <!-- Active Status Toggle -->
+          <div class="col-12">
+            <div class="form-check form-switch p-3 bg-muted rounded-3 d-flex align-items-center justify-content-between">
+              <div>
+                <label class="form-check-label fw-bold mb-0 cursor-pointer" for="empIsActive">
+                  {{ ts.t().employees.employeeActiveStatus }}
+                </label>
+                <div class="text-muted small">
+                  {{ form().get('isActive')?.value 
+                    ? (ts.t().employees.employeeIsActiveAnd) 
+                    : (ts.t().employees.employeeIsInactiveAnd) }}
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge" [ngClass]="form().get('isActive')?.value ? 'bg-success' : 'bg-secondary'">
+                  {{ form().get('isActive')?.value ? (ts.t().employees.active) : (ts.t().employees.inactive) }}
+                </span>
+                <input class="form-check-input fs-5 m-0 cursor-pointer" type="checkbox" role="switch" id="empIsActive" formControlName="isActive">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4 gap-2">
+          <button type="button" class="btn btn-light rounded-pill px-4" (click)="cancel.emit()">
+            {{ ts.t().common.cancel }}
+          </button>
+          <button type="submit" class="btn btn-primary btn-premium rounded-pill px-5" [disabled]="form().invalid || submitting()">
+            <i class="fas fa-spinner fa-spin me-2" *ngIf="submitting()"></i>
+            {{ ts.t().employees.saveEmployee }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

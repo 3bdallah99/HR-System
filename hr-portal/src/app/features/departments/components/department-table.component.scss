@@ -1,0 +1,9 @@
+@use 'department-shared';
+
+:host-context(.rtl) .text-end { text-align: left !important; }
+
+.modern-row { cursor: pointer; transition: all 0.2s ease; }
+
+.modern-row:hover { background-color: rgba(59, 130, 246, 0.04) !important; }
+
+.modern-row:hover .hover-underline { color: var(--accent) !important; }

@@ -1,0 +1,73 @@
+<div class="hr-table-card mb-4">
+  <div class="table-responsive">
+    <table class="hr-table">
+      <thead>
+        <tr>
+          <th>{{ ts.t().departments.departmentName }}</th>
+          <th>{{ ts.t().departments.employees }}</th>
+          <th>{{ ts.t().departments.positions }}</th>
+          <th class="text-end">{{ ts.t().common.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          @for (i of [1,2,3]; track i) {
+            <tr>
+              <td><div class="skeleton-text w-75"></div></td>
+              <td><div class="skeleton-text w-25"></div></td>
+              <td><div class="skeleton-text w-25"></div></td>
+              <td class="text-end"><div class="skeleton-text w-50 d-inline-block"></div></td>
+            </tr>
+          }
+        }
+
+        @if (!loading() && items().length > 0) {
+          @for (item of items(); track item.id) {
+            <tr class="modern-row" (click)="view.emit(item)">
+              <td>
+                <div class="d-flex align-items-center">
+                  <div class="dept-icon-box sm me-3" [class.ms-3]="ts.isRtl()" [class.me-3]="!ts.isRtl()" [style.background]="deptGradient(item.id)">
+                    <i class="fas fa-sitemap"></i>
+                  </div>
+                  <div>
+                    <div class="fw-bold text-card-title hover-underline">{{ item.name }}</div>
+                    <small class="text-muted">ID: #DEPT-{{ item.id }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="hr-badge badge-neutral">
+                  <i class="fas fa-users me-1"></i> {{ item.employeeCount || 0 }} {{ ts.t().departments.employees }}
+                </span>
+              </td>
+              <td>
+                <span class="hr-badge badge-info">
+                  <i class="fas fa-briefcase me-1"></i> {{ item.positionCount || 0 }} {{ ts.t().departments.positions }}
+                </span>
+              </td>
+              <td class="text-end" (click)="$event.stopPropagation()">
+                <div class="btn-group btn-group-sm">
+                  <button class="btn btn-sm btn-outline-primary" (click)="edit.emit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" (click)="remove.emit(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+
+        @if (!loading() && items().length === 0) {
+          <tr>
+            <td colspan="4" class="text-center py-5">
+              <app-empty-state icon="fa-sitemap"
+                               [title]="ts.t().departments.noDepartmentsFound" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

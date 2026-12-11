@@ -1,0 +1,110 @@
+<div class="hr-table-card mb-4">
+  <div class="table-responsive">
+    <table class="hr-table">
+      <thead>
+        <tr>
+          <th>{{ ts.t().common.employee }}</th>
+          <th>{{ ts.t().employees.department }}</th>
+          <th>{{ ts.t().employees.position }}</th>
+          <th>{{ ts.t().employees.email }}</th>
+          <th>{{ ts.t().employees.phone }}</th>
+          <th>{{ ts.t().employees.salary }}</th>
+          <th class="text-end">{{ ts.t().common.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Loading Skeletons -->
+        @if (loading()) {
+          @for (i of [1,2,3,4,5]; track i) {
+            <tr>
+              <td><div class="skeleton-text w-75"></div></td>
+              <td><div class="skeleton-text w-50"></div></td>
+              <td><div class="skeleton-text w-50"></div></td>
+              <td><div class="skeleton-text w-75"></div></td>
+              <td><div class="skeleton-text w-50"></div></td>
+              <td><div class="skeleton-text w-25"></div></td>
+              <td class="text-end"><div class="skeleton-text w-50 d-inline-block"></div></td>
+            </tr>
+          }
+        }
+
+        <!-- Rows -->
+        @if (!loading() && items().length > 0) {
+          @for (item of items(); track item.id) {
+            <tr class="modern-row" (click)="view.emit(item)">
+              <!-- Name & Avatar -->
+              <td>
+                <div class="d-flex align-items-center">
+                  <app-avatar class="me-3" [class.ms-3]="ts.isRtl()" [class.me-3]="!ts.isRtl()" [name]="item.name" [seed]="item.id" />
+                  <div>
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="fw-bold text-card-title hover-underline">{{ item.name }}</span>
+                      <app-status-badge [status]="item.isActive" size="sm" />
+                    </div>
+                    <small class="text-muted d-block">{{ item.address || '-' }}</small>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Department -->
+              <td>
+                <span class="hr-badge badge-neutral">
+                  <i class="fas fa-building me-1 opacity-75"></i> {{ item.departmentName || '-' }}
+                </span>
+              </td>
+
+              <!-- Position -->
+              <td>
+                <span class="hr-badge badge-info">
+                  <i class="fas fa-briefcase me-1 opacity-75"></i> {{ item.positionTitle || '-' }}
+                </span>
+              </td>
+
+              <!-- Email -->
+              <td class="text-muted">
+                <span class="d-flex align-items-center">
+                  <i class="fas fa-envelope text-muted me-2 opacity-50"></i> {{ item.email }}
+                </span>
+              </td>
+
+              <!-- Phone -->
+              <td class="text-muted financial-num" dir="ltr">
+                {{ item.phone }}
+              </td>
+
+              <!-- Base Salary -->
+              <td>
+                <span class="financial-num fw-bold text-success">
+                  {{ item.baseSalary | number:'1.2-2' }} {{ currency.currencySymbol() }}
+                </span>
+              </td>
+
+              <!-- Actions -->
+              <td class="text-end" (click)="$event.stopPropagation()">
+                <div class="btn-group btn-group-sm">
+                  <button class="btn btn-sm btn-outline-primary" (click)="edit.emit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" (click)="remove.emit(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+
+        <!-- Empty State -->
+        @if (!loading() && items().length === 0) {
+          <tr>
+            <td colspan="7" class="text-center py-5">
+              <app-empty-state icon="fa-users"
+                               [title]="ts.t().employees.noEmployeesFound"
+                               [message]="ts.t().employees.tryAdjustingYourSearch" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

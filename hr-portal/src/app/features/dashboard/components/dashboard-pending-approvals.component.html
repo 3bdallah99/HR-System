@@ -1,0 +1,71 @@
+<!-- Pending Approvals Queue -->
+<div class="hr-table-card h-100">
+  <div class="table-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <i class="fas fa-clipboard-check text-primary"></i>
+      <span class="fw-bold">{{ ts.t().dashboard.pendingLeaveApprovals }}</span>
+      <span class="hr-badge badge-warning">{{ pendingLeaves().length }}</span>
+    </div>
+    <a routerLink="/leaves" class="small text-decoration-none fw-semibold d-inline-flex align-items-center gap-1">
+      <span>{{ ts.t().common.viewAll }}</span>
+      <i class="fas" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
+    </a>
+  </div>
+  <div class="table-card-body p-0">
+    <div *ngIf="isLoadingHR()" class="p-4 text-center">
+      <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+      <span class="text-muted small">{{ ts.t().common.loading }}</span>
+    </div>
+
+    <app-empty-state *ngIf="!isLoadingHR() && pendingLeaves().length === 0"
+                     icon="fa-check-double" tone="success"
+                     [title]="ts.t().dashboard.allCaughtUp"
+                     [message]="ts.t().dashboard.noPendingLeaves || ts.t().dashboard.noPendingLeaveRequests" />
+
+    <div *ngIf="!isLoadingHR() && pendingLeaves().length > 0" class="table-responsive">
+      <table class="hr-table">
+        <thead>
+          <tr>
+            <th>{{ ts.t().common.employee }}</th>
+            <th>{{ ts.t().common.type }}</th>
+            <th>{{ ts.t().common.duration }}</th>
+            <th>{{ ts.t().common.days }}</th>
+            <th class="text-end">{{ ts.t().common.action }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let leave of pendingLeaves().slice(0, 5)">
+            <td>
+              <div class="fw-bold">{{ leave.employeeName }}</div>
+              <span class="text-muted small">{{ leave.departmentName }}</span>
+            </td>
+            <td>
+              <span class="hr-badge badge-neutral">{{ leave.leaveType | leaveType }}</span>
+            </td>
+            <td class="small text-nowrap">
+              {{ leave.startDate | appDate:'mediumDate' }} 
+              <i class="fas fa-arrow-right mx-1" [ngClass]="ts.isRtl() ? 'fa-flip-horizontal' : ''"></i> 
+              {{ leave.endDate | appDate:'mediumDate' }}
+            </td>
+            <td>
+              <span class="hr-badge badge-info financial-num">{{ leave.totalDays }} {{ ts.t().dashboard.d }}</span>
+            </td>
+            <td class="text-end">
+              <div class="btn-group btn-group-sm">
+                <button
+                  class="btn btn-success btn-sm"
+                  [title]="ts.t().common.approve"
+                  (click)="approve.emit(leave.id)">
+                  <i class="fas fa-check"></i>
+                </button>
+                <a routerLink="/leaves" class="btn btn-outline-secondary btn-sm" [title]="ts.t().common.review">
+                  <i class="fas fa-eye"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

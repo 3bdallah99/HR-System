@@ -1,0 +1,76 @@
+<div class="hr-table-card mb-4">
+  <div class="table-responsive">
+    <table class="hr-table">
+      <thead>
+        <tr>
+          <th>{{ ts.t().common.employee }}</th>
+          <th>{{ ts.t().common.type }}</th>
+          <th>{{ ts.t().leaves.startDate }}</th>
+          <th>{{ ts.t().leaves.endDate }}</th>
+          <th>{{ ts.t().common.days }}</th>
+          <th>{{ ts.t().leaves.status }}</th>
+          <th class="text-end">{{ ts.t().common.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          @for (i of [1,2,3]; track i) {
+            <tr>
+              <td><div class="skeleton-text w-75"></div></td>
+              <td><div class="skeleton-text w-50"></div></td>
+              <td><div class="skeleton-text w-50"></div></td>
+              <td><div class="skeleton-text w-50"></div></td>
+              <td><div class="skeleton-text w-25"></div></td>
+              <td><div class="skeleton-text w-50"></div></td>
+              <td class="text-end"><div class="skeleton-text w-50 d-inline-block"></div></td>
+            </tr>
+          }
+        }
+
+        @if (!loading() && items().length > 0) {
+          @for (item of items(); track item.id) {
+            <tr class="modern-row" (click)="view.emit(item)">
+              <td class="fw-bold text-card-title hover-underline">
+                {{ item.employeeName || ts.t().common.employee }}
+              </td>
+              <td>
+                <span class="hr-badge badge-neutral">
+                  {{ item.leaveType | leaveType }}
+                </span>
+              </td>
+              <td class="text-muted">{{ item.startDate | appDate:'mediumDate' }}</td>
+              <td class="text-muted">{{ item.endDate | appDate:'mediumDate' }}</td>
+              <td><span class="financial-num fw-bold">{{ item.totalDays || 1 }}</span></td>
+              <td>
+                <app-status-badge [status]="item.status" size="sm" />
+              </td>
+              <td class="text-end" (click)="$event.stopPropagation()">
+                @if (item.status === 'Pending' && isHR()) {
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-sm btn-success" (click)="approve.emit(item.id)">
+                      <i class="fas fa-check me-1"></i> {{ ts.t().leaves.approve }}
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" (click)="reject.emit(item.id)">
+                      <i class="fas fa-times me-1"></i> {{ ts.t().leaves.reject }}
+                    </button>
+                  </div>
+                } @else {
+                  <span class="text-muted small">-</span>
+                }
+              </td>
+            </tr>
+          }
+        }
+
+        @if (!loading() && items().length === 0) {
+          <tr>
+            <td colspan="7" class="text-center py-5">
+              <app-empty-state icon="fa-calendar-times"
+                               [title]="ts.t().leaves.noLeaveRequestsFound" />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

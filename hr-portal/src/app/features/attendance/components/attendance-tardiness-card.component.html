@@ -1,0 +1,35 @@
+<div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-surface border-start border-4 border-warning">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+      <h5 class="fw-bold mb-1 text-strong">
+        <i class="fas fa-clock text-warning me-2"></i>
+        <span>{{ ts.t().attendance.monthlyTardinessBreakdown }} {{ summary().employeeName }}</span>
+      </h5>
+      <p class="text-muted small mb-0 font-monospace">
+        {{ ts.t().attendance.payrollCycleFor }} {{ summary().month }} / {{ summary().year }}
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-4 flex-wrap">
+      <div class="text-center">
+        <div class="small text-muted">{{ ts.t().attendance.monthlyAllowance }}</div>
+        <div class="fs-5 fw-bold text-success">{{ summary().allowedMinutes }} <span class="small font-monospace">{{ ts.t().attendance.min }}</span></div>
+      </div>
+
+      <div class="text-center">
+        <div class="small text-muted">{{ ts.t().attendance.totalLate }}</div>
+        <div class="fs-5 fw-bold text-warning">{{ summary().totalLateMinutes }} <span class="small font-monospace">{{ ts.t().attendance.min }}</span></div>
+      </div>
+
+      <div class="text-center">
+        <div class="small text-muted">{{ ts.t().attendance.deductibleLate }}</div>
+        <div class="fs-5 fw-bold text-danger">{{ summary().deductibleMinutes }} <span class="small font-monospace">{{ ts.t().attendance.min }}</span></div>
+      </div>
+
+      <div class="text-center">
+        <div class="small text-muted">{{ ts.t().attendance.occurrences }}</div>
+        <div class="fs-5 fw-bold text-strong">{{ summary().lateOccurrences }}</div>
+      </div>
+    </div>
+  </div>
+</div>

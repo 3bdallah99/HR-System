@@ -1,0 +1,69 @@
+@let leave = request();
+<div class="modal-backdrop-custom" (click)="closed.emit()">
+  <div class="employee-detail-modal shadow-2xl rounded-4 overflow-hidden" (click)="$event.stopPropagation()">
+    <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="getLeaveGradient(leave.status)">
+      <button class="btn-close-modal rounded-circle" (click)="closed.emit()">
+        <i class="fas fa-times"></i>
+      </button>
+      <div class="d-flex align-items-center gap-3 mt-2">
+        <div class="large-avatar-circle shadow-lg">
+          <i class="fas fa-plane-departure fa-lg"></i>
+        </div>
+        <div>
+          <h3 class="fw-bold mb-1">{{ leave.employeeName || ts.t().leaves.leaveRequest }}</h3>
+          <span class="badge bg-surface text-strong rounded-pill px-3 py-1 shadow-sm">
+            {{ leave.leaveType | leaveType }} • {{ leave.totalDays || 1 }} {{ ts.t().leaves.day }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-profile-body p-4">
+      <h6 class="text-uppercase text-muted fw-bold mb-3 small">
+        {{ ts.t().leaves.requestInformation }}
+      </h6>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="info-box p-3 rounded-3 bg-surface border">
+            <small class="text-muted d-block">{{ ts.t().leaves.startDate }}</small>
+            <span class="fw-bold fs-6">{{ leave.startDate | appDate:'fullDate' }}</span>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="info-box p-3 rounded-3 bg-surface border">
+            <small class="text-muted d-block">{{ ts.t().leaves.endDate }}</small>
+            <span class="fw-bold fs-6">{{ leave.endDate | appDate:'fullDate' }}</span>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="info-box p-3 rounded-3 bg-surface border">
+            <small class="text-muted d-block">{{ ts.t().leaves.reasonNotes }}</small>
+            <p class="mb-0 fw-medium text-strong mt-1">{{ leave.reason || ts.t().common.notes }}</p>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="info-box p-3 rounded-3 bg-surface border d-flex justify-content-between align-items-center">
+            <small class="text-muted">{{ ts.t().leaves.currentStatus }}</small>
+            <app-status-badge [status]="leave.status" size="lg" [showIcon]="true" />
+          </div>
+        </div>
+      </div>
+
+      <!-- HR Actions -->
+      @if (leave.status === 'Pending' && isHR()) {
+        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+          <button class="btn btn-danger rounded-pill px-4" (click)="reject.emit(leave.id); closed.emit()">
+            <i class="fas fa-times me-1"></i> {{ ts.t().leaves.reject }}
+          </button>
+          <button class="btn btn-success rounded-pill px-5" (click)="approve.emit(leave.id); closed.emit()">
+            <i class="fas fa-check me-1"></i> {{ ts.t().leaves.approve }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

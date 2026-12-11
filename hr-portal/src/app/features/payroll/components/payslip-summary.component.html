@@ -1,0 +1,41 @@
+<div class="hr-stats-grid mb-4">
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().payroll.totalProcessed }}</span>
+      <span class="stat-value text-primary">{{ summary().totalEmployees || 0 }}</span>
+    </div>
+    <div class="stat-icon icon-info">
+      <i class="fas fa-users"></i>
+    </div>
+  </div>
+
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().payroll.totalGross }}</span>
+      <span class="stat-value text-success hr-currency">{{ summary().totalGrossPay | number:'1.2-2' }}</span>
+    </div>
+    <div class="stat-icon icon-success">
+      <i class="fas fa-wallet"></i>
+    </div>
+  </div>
+
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().payroll.totalDeductions }}</span>
+      <span class="stat-value text-danger hr-currency">{{ summary().totalDeductions | number:'1.2-2' }}</span>
+    </div>
+    <div class="stat-icon icon-danger">
+      <i class="fas fa-file-invoice-dollar"></i>
+    </div>
+  </div>
+
+  <div class="hr-stat-card">
+    <div class="stat-info">
+      <span class="stat-label">{{ ts.t().payroll.totalNet }}</span>
+      <span class="stat-value text-primary hr-currency">{{ summary().totalNetPay | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
+    </div>
+    <div class="stat-icon icon-info">
+      <i class="fas fa-money-check-alt"></i>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,30 @@
+<div class="hr-filter-bar mb-4" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) auto; align-items: end;">
+  <!-- Search Input -->
+  <div class="filter-item">
+    <label class="filter-label">{{ ts.t().employees.quickSearch }}</label>
+    <div class="input-group">
+      <span class="input-group-text bg-transparent border-end-0 text-muted">
+        <i class="fas fa-search"></i>
+      </span>
+      <input type="text" class="form-control border-start-0" 
+             [placeholder]="ts.t().employees.searchByNameEmail"
+             [value]="searchTerm()" (input)="onSearchInput($event)">
+    </div>
+  </div>
+
+  <!-- Department Filter -->
+  <div class="filter-item">
+    <label class="filter-label">{{ ts.t().employees.department }}</label>
+    <select class="form-select" (change)="onDepartmentPicked($event)">
+      <option value="" [selected]="departmentId() === null">{{ ts.t().employees.allDepartments }}</option>
+      @for (dept of departments(); track dept.id) {
+        <option [value]="dept.id" [selected]="dept.id === departmentId()">{{ dept.name }}</option>
+      }
+    </select>
+  </div>
+
+  <!-- Total Count Badge -->
+  <div class="filter-item text-md-end text-muted small align-self-center pb-2">
+    <span>{{ ts.t().employees.total }} <strong class="text-primary financial-num">{{ totalCount() }}</strong> {{ ts.t().employees.employees }}</span>
+  </div>
+</div>

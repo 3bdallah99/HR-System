@@ -1,0 +1,54 @@
+@use 'employee-shared';
+
+/* Employee Modern Cards */
+.employee-card-modern {
+  background: var(--bg-surface-solid, #ffffff);
+  border: 1px solid var(--border-color, rgba(226, 232, 240, 0.8));
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.employee-card-modern:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.15) !important;
+  border-color: var(--accent) !important;
+}
+
+.employee-card-modern:hover .click-hint {
+  transform: translateX(-4px);
+}
+
+.details-pill-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.pill-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(0, 0, 0, 0.02);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: var(--text-secondary, #64748b);
+}
+
+/* Skeleton loaders */
+.skeleton-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #cbd5e1 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

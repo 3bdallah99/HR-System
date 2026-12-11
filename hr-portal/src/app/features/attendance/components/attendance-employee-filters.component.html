@@ -1,0 +1,39 @@
+<!-- Employee Select & Month Filter Bar -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-surface">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.selectEmployee }}</label>
+      <select class="form-select" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event); changed.emit()">
+        <option [ngValue]="undefined">{{ ts.t().attendance.selectEmployee2 }}</option>
+        @for (emp of employees(); track emp.id) {
+          <option [ngValue]="emp.id">
+            {{ emp.name }} {{ emp.badgeNumber ? '(' + emp.badgeNumber + ')' : '(#' + emp.id + ')' }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.month }}</label>
+      <select class="form-select" [ngModel]="month()" (ngModelChange)="month.set($event); changed.emit()">
+        @for (m of months; track m.value) {
+          <option [value]="m.value">{{ ts.isRtl() ? m.nameAr : m.nameEn }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.year }}</label>
+      <select class="form-select" [ngModel]="year()" (ngModelChange)="year.set($event); changed.emit()">
+        <option [value]="2025">2025</option>
+        <option [value]="2026">2026</option>
+        <option [value]="2027">2027</option>
+      </select>
+    </div>
+
+    <div class="col-md-2">
+      <button class="btn btn-primary w-100" (click)="changed.emit()" [disabled]="!employeeId()">
+        <i class="fas fa-sync-alt me-1"></i>
+        {{ ts.t().attendance.refresh }}
+      </button>
+    </div>

@@ -1,0 +1,60 @@
+<div class="row g-4 mb-4">
+  @if (loading()) {
+    @for (i of [1,2,3,4]; track i) {
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="dept-card-modern p-4 rounded-4 shadow-sm">
+          <div class="skeleton-circle mb-3"></div>
+          <div class="skeleton-text w-75 mb-2"></div>
+          <div class="skeleton-text w-50"></div>
+        </div>
+      </div>
+    }
+  }
+
+  @if (!loading() && items().length > 0) {
+    @for (item of items(); track item.id) {
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="dept-card-modern p-4 rounded-4 shadow-sm position-relative" (click)="view.emit(item)">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="d-flex gap-3 align-items-center">
+              <div class="dept-icon-box" [style.background]="deptGradient(item.id)">
+                <i class="fas fa-sitemap"></i>
+              </div>
+              <div>
+                <h5 class="fw-bold mb-1 text-card-title">{{ item.name }}</h5>
+                <span class="small text-muted">ID: #DEPT-{{ item.id }}</span>
+              </div>
+            </div>
+
+            <div class="dropdown" (click)="$event.stopPropagation()">
+              <button class="btn btn-sm btn-icon btn-light rounded-circle" (click)="edit.emit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
+                <i class="fas fa-pen text-primary"></i>
+              </button>
+              <button class="btn btn-sm btn-icon btn-light rounded-circle ms-1" (click)="remove.emit(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
+                <i class="fas fa-trash text-danger"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Metrics -->
+          <div class="row g-2 text-center mt-3 pt-3 border-top">
+            <div class="col-6 border-end">
+              <div class="fs-4 fw-bold text-primary">{{ item.employeeCount || 0 }}</div>
+              <small class="text-muted">{{ ts.t().departments.employees }}</small>
+            </div>
+            <div class="col-6">
+              <div class="fs-4 fw-bold text-info">{{ item.positionCount || 0 }}</div>
+              <small class="text-muted">{{ ts.t().departments.positions }}</small>
+            </div>
+          </div>
+
+          <div class="pt-3 mt-3 border-top d-flex justify-content-between align-items-center text-muted small">
+            <span class="text-primary fw-bold click-hint">
+              {{ ts.t().departments.viewStructure }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

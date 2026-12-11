@@ -1,0 +1,68 @@
+<div class="page-container" [class.rtl]="ts.isRtl()">
+  <!-- Top Header & Actions -->
+  <div class="hr-page-header mb-4">
+    <div class="header-content">
+      <h2 class="page-title mb-0">{{ ts.t().leaves.leaveRequests }}</h2>
+      <p class="page-subtitle mb-0">{{ ts.t().leaves.manageReviewAndSubmit }}</p>
+    </div>
+
+    <div class="header-actions">
+      <!-- View Switcher -->
+      <div class="view-mode-toggle btn-group p-1 rounded-pill bg-surface border">
+        <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')">
+          <i class="fas fa-list me-1"></i> {{ ts.t().leaves.table }}
+        </button>
+        <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'cards'" (click)="viewMode.set('cards')">
+          <i class="fas fa-th-large me-1"></i> {{ ts.t().leaves.cards }}
+        </button>
+      </div>
+
+      <!-- Request Leave Button -->
+      <button class="btn btn-primary d-flex align-items-center gap-2" (click)="toggleForm()">
+        <i class="fas fa-calendar-plus"></i>
+        {{ ts.t().leaves.requestLeave }}
+      </button>
+    </div>
+  </div>
+
+
+  <app-leave-filters
+    [searchTerm]="searchTerm()"
+    [status]="statusFilter()"
+    [total]="filteredItems().length"
+    (search)="onSearch($event)"
+    (statusChange)="onStatusFilter($event)" />
+
+  <app-leave-form
+    [form]="form"
+    [show]="showForm()"
+    [submitting]="submitting()"
+    (save)="onSubmit()"
+    (cancel)="closeForm()" />
+
+  @if (viewMode() === 'cards') {
+    <app-leave-cards
+      [items]="filteredItems()"
+      [loading]="loading()"
+      (view)="viewLeaveDetails($event)" />
+  }
+
+  @if (viewMode() === 'table') {
+    <app-leave-table
+      [items]="filteredItems()"
+      [loading]="loading()"
+      [isHR]="authService.isHR()"
+      (view)="viewLeaveDetails($event)"
+      (approve)="approve($event)"
+      (reject)="reject($event)" />
+  }
+
+  @if (selectedLeave(); as leave) {
+    <app-leave-details-modal
+      [request]="leave"
+      [isHR]="authService.isHR()"
+      (closed)="closeLeaveDetails()"
+      (approve)="approve($event)"
+      (reject)="reject($event)" />
+  }
+</div>

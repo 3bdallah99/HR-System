@@ -1,0 +1,21 @@
+.btn-premium {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+  border: none;
+  transition: all 0.25s ease;
+  color: white;
+}
+
+.btn-premium:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -4px rgba(59, 130, 246, 0.5);
+  color: white;
+}
+
+.form-card-container {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+}
+
+.form-card-container.show { max-height: 800px; opacity: 1; overflow: visible; }

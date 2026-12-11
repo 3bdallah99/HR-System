@@ -1,0 +1,116 @@
+<div class="modal-backdrop fade show"></div>
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" (click)="onBackdropClick($event)">
+  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header bg-muted border-0 py-3 px-4">
+        <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0">
+          <i class="fas fa-file-excel text-success fs-4"></i>
+          {{ ts.t().attendance.uploadModalTitle }}
+        </h5>
+        <button type="button" class="btn-close" (click)="closed.emit()" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <!-- Dropzone -->
+        <div class="upload-dropzone p-4 text-center rounded-3 border-2 border-dashed mb-3"
+             [class.dragging]="isDragging()"
+             (dragover)="onDragOver($event)"
+             (dragleave)="onDragLeave($event)"
+             (drop)="onDrop($event)"
+             (click)="fileInput.click()">
+          <input #fileInput type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt,.dat" class="d-none" (change)="onFileSelected($event)">
+          <div class="py-3">
+            <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+            <h6 class="fw-bold mb-1">{{ ts.t().attendance.dragDropText }}</h6>
+            <p class="text-muted small mb-0">{{ ts.t().attendance.supportedFormats }}</p>
+          </div>
+        </div>
+
+        <!-- Selected File Display -->
+        @if (selectedFile()) {
+          <div class="selected-file-card d-flex align-items-center justify-content-between p-3 rounded-3 bg-muted mb-3">
+            <div class="d-flex align-items-center gap-3">
+              <i class="fas fs-3" [ngClass]="selectedFile()?.name?.endsWith('.csv') ? 'fa-file-csv text-primary' : 'fa-file-excel text-success'"></i>
+              <div>
+                <div class="fw-bold text-strong">{{ selectedFile()?.name }}</div>
+                <div class="text-muted small">{{ formatFileSize(selectedFile()?.size || 0) }}</div>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-outline-danger" (click)="cleared.emit()" [disabled]="uploading()">
+              <i class="fas fa-trash-alt me-1"></i>
+            </button>
+          </div>
+        }
+
+        <!-- Processing Summary if completed -->
+        @if (uploadResult(); as res) {
+          <div class="upload-result-container mt-3">
+            <div class="alert alert-success d-flex align-items-center gap-2 mb-3 py-2">
+              <i class="fas fa-check-circle fs-5"></i>
+              <div>{{ res.message }}</div>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-3">
+                <div class="p-2 text-center rounded bg-muted">
+                  <div class="small text-muted">{{ ts.t().attendance.total }}</div>
+                  <div class="fs-5 fw-bold text-strong">{{ res.totalRows }}</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="p-2 text-center rounded bg-success-subtle">
+                  <div class="small text-success">{{ ts.t().attendance.created }}</div>
+                  <div class="fs-5 fw-bold text-success">{{ res.createdCount }}</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="p-2 text-center rounded bg-info-subtle">
+                  <div class="small text-info">{{ ts.t().attendance.updated }}</div>
+                  <div class="fs-5 fw-bold text-info">{{ res.updatedCount }}</div>
+                </div>
+              </div>
+              <div class="col-3">
+                <div class="p-2 text-center rounded bg-danger-subtle">
+                  <div class="small text-danger">{{ ts.t().attendance.failed }}</div>
+                  <div class="fs-5 fw-bold text-danger">{{ res.failedCount }}</div>
+                </div>
+              </div>
+            </div>
+
+            @if (res.errors && res.errors.length > 0) {
+              <div class="card border-0 bg-muted p-3">
+                <h6 class="fw-bold text-danger mb-2">
+                  <i class="fas fa-exclamation-triangle me-1"></i>
+                  {{ ts.t().attendance.errorDetails }} ({{ res.errors.length }})
+                </h6>
+                <div class="errors-list overflow-auto" style="max-height: 140px;">
+                  @for (err of res.errors; track $index) {
+                    <div class="small text-danger py-1 border-bottom border-soft">
+                      <strong>[Row {{ err.rowIndex }}]</strong> {{ err.error }}
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer bg-muted border-0 py-3 px-4 d-flex justify-content-between">
+        <button type="button" class="btn btn-outline-secondary" (click)="closed.emit()">
+          {{ ts.t().attendance.close }}
+        </button>
+        <button type="button" class="btn btn-primary d-flex align-items-center gap-2"
+                (click)="process.emit()"
+                [disabled]="!selectedFile() || uploading()">
+          @if (uploading()) {
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+          } @else {
+            <i class="fas fa-cogs"></i>
+          }
+          <span>{{ ts.t().attendance.processUpload }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

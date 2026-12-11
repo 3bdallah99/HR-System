@@ -1,0 +1,67 @@
+@let dept = department();
+<div class="modal-backdrop-custom" (click)="closed.emit()">
+  <div class="employee-detail-modal shadow-2xl rounded-4 overflow-hidden" (click)="$event.stopPropagation()">
+    <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="deptGradient(dept.id)">
+      <button class="btn-close-modal rounded-circle" (click)="closed.emit()">
+        <i class="fas fa-times"></i>
+      </button>
+      <div class="d-flex align-items-center gap-3 mt-2">
+        <div class="large-avatar-circle shadow-lg">
+          <i class="fas fa-building fa-lg"></i>
+        </div>
+        <div>
+          <h3 class="fw-bold mb-1">{{ dept.name }}</h3>
+          <span class="badge bg-surface text-strong rounded-pill px-3 py-1">
+            {{ ts.t().departments.codeLabel }} #DEPT-{{ dept.id }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-profile-body p-4">
+      <h6 class="text-uppercase text-muted fw-bold mb-3 small">
+        {{ ts.t().departments.departmentStatistics }}
+      </h6>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="info-box p-3 rounded-3 bg-surface border">
+            <div class="d-flex align-items-center gap-3">
+              <div class="info-icon text-primary bg-primary bg-opacity-10 rounded-circle">
+                <i class="fas fa-users"></i>
+              </div>
+              <div>
+                <small class="text-muted d-block">{{ ts.t().departments.employeeCount }}</small>
+                <span class="fs-4 fw-bold text-primary">{{ dept.employeeCount || 0 }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="info-box p-3 rounded-3 bg-surface border">
+            <div class="d-flex align-items-center gap-3">
+              <div class="info-icon text-info bg-info bg-opacity-10 rounded-circle">
+                <i class="fas fa-briefcase"></i>
+              </div>
+              <div>
+                <small class="text-muted d-block">{{ ts.t().departments.positionCount }}</small>
+                <span class="fs-4 fw-bold text-info">{{ dept.positionCount || 0 }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+        <button class="btn btn-outline-danger rounded-pill px-4" (click)="remove.emit(dept.id); closed.emit()">
+          <i class="fas fa-trash me-1"></i> {{ ts.t().common.delete }}
+        </button>
+        <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit.emit(dept); closed.emit()">
+          <i class="fas fa-pen me-1"></i> {{ ts.t().common.edit }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

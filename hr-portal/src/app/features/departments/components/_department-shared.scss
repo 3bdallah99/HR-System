@@ -1,0 +1,28 @@
+// Rules used by more than one departments child component.
+
+.btn-premium {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+  border: none;
+  transition: all 0.25s ease;
+  color: white;
+}
+
+.btn-premium:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -4px rgba(59, 130, 246, 0.5);
+  color: white;
+}
+
+.dept-icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  color: white;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.dept-icon-box.sm { width: 40px; height: 40px; font-size: 1rem; }

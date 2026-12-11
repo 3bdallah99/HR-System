@@ -1,0 +1,46 @@
+<!-- Recent Leave Requests Table -->
+<div class="hr-table-card mb-4">
+  <div class="table-card-header d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-2">
+      <i class="fas fa-list-check text-primary"></i>
+      <span class="fw-bold">{{ ts.t().dashboard.myRecentLeaves }}</span>
+    </div>
+    <a routerLink="/leaves" class="btn btn-sm btn-outline-primary">
+      {{ ts.t().dashboard.submitNewRequest }}
+    </a>
+  </div>
+  <div class="table-card-body p-0">
+    <app-empty-state *ngIf="myRecentLeaves().length === 0"
+                     icon="fa-folder-open"
+                     [message]="ts.t().dashboard.noLeaveRequestsYet" />
+
+    <div *ngIf="myRecentLeaves().length > 0" class="table-responsive">
+      <table class="hr-table">
+        <thead>
+          <tr>
+            <th>{{ ts.t().common.type }}</th>
+            <th>{{ ts.t().common.startDate }}</th>
+            <th>{{ ts.t().common.endDate }}</th>
+            <th>{{ ts.t().common.days }}</th>
+            <th>{{ ts.t().common.status }}</th>
+            <th>{{ ts.t().common.rejectionReason }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let req of myRecentLeaves()">
+            <td><span class="hr-badge badge-neutral">{{ req.leaveType | leaveType }}</span></td>
+            <td class="small">{{ req.startDate | appDate:'mediumDate' }}</td>
+            <td class="small">{{ req.endDate | appDate:'mediumDate' }}</td>
+            <td><strong class="financial-num text-primary">{{ req.totalDays }}</strong></td>
+            <td>
+              <app-status-badge [status]="req.status" size="sm" [showIcon]="true" />
+            </td>
+            <td class="small text-danger fw-semibold">
+              {{ req.rejectionNote || '-' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,19 @@
+.modal-backdrop-custom {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px); z-index: 1050; display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+}
+
+.employee-detail-modal {
+  width: 100%; max-width: 620px; background: var(--bg-surface-solid, #ffffff);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.15));
+}
+
+.btn-close-modal {
+  position: absolute; top: 1rem; inset-inline-end: 1rem; width: 36px; height: 36px;
+  background: rgba(0, 0, 0, 0.25); border: none; color: white; display: flex; align-items: center; justify-content: center;
+}
+
+.large-avatar-circle {
+  width: 64px; height: 64px; border-radius: 18px; background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px); color: white; display: flex; align-items: center; justify-content: center;
+}

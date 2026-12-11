@@ -1,0 +1,32 @@
+<!-- Daily Filter Bar (Search by Employee / Status) -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-surface">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.searchEmployee }}</label>
+      <div class="input-group">
+        <span class="input-group-text bg-muted border-end-0"><i class="fas fa-search text-muted"></i></span>
+        <input type="text" class="form-control border-start-0"
+               [(ngModel)]="searchTerm"
+               [placeholder]="ts.t().attendance.typeEmployeeNameOr">
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.filterByStatus }}</label>
+      <select class="form-select" [ngModel]="status()" (ngModelChange)="statusChange.emit($event)">
+        <option value="">{{ ts.t().attendance.allStatuses }}</option>
+        <option value="Present">{{ ts.t().attendance.present }}</option>
+        <option value="Late">{{ ts.t().attendance.late }}</option>
+        <option value="Absent">{{ ts.t().attendance.absent }}</option>
+        <option value="OnLeave">{{ ts.t().attendance.onLeave }}</option>
+      </select>
+    </div>
+
+    <div class="col-md-3 d-flex gap-2">
+      <button class="btn btn-outline-secondary w-100" (click)="reset.emit()">
+        <i class="fas fa-undo me-1"></i>
+        {{ ts.t().common.reset }}
+      </button>
+    </div>
+  </div>
+</div>

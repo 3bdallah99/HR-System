@@ -1,0 +1,47 @@
+<div class="payslip-page" [dir]="isRtl() ? 'rtl' : 'ltr'">
+  <div class="hr-page-header">
+    <div class="header-content">
+      <h2 class="header-title">
+        <i class="fas fa-file-invoice-dollar"></i>
+        <span>{{ t().payroll.payslipsTitle }}</span>
+      </h2>
+      <p class="header-subtitle">
+        {{ t().payroll.reviewInspectAndPrint }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <app-payslip-filters
+    [(month)]="month"
+    [(year)]="year"
+    [loading]="loading()"
+    (search)="loadPayslips()" />
+
+  <!-- Dynamic Payroll Cycle Range Notice -->
+  <div class="d-flex align-items-center gap-2 mb-4 p-3 rounded" style="background: var(--primary-subtle); border: 1px solid var(--primary-light);">
+    <i class="fas fa-calendar-alt text-primary"></i>
+    <span class="small fw-semibold text-primary">{{ cycleRange() }}</span>
+  </div>
+
+  <!-- Summary KPI Widgets (if data exists) -->
+  @if (summary(); as totals) {
+    <app-payslip-summary [summary]="totals" />
+  }
+
+  <!-- Payslips Table Card -->
+  <app-payslip-table
+    [items]="payslips()"
+    [loading]="loading()"
+    (view)="openDetail($event)" />
+
+  <!-- Payslip Detail Modal -->
+  @if (selectedSlip(); as slip) {
+    <app-payslip-detail-modal
+      [payslip]="slip"
+      [month]="month()"
+      [year]="year()"
+      (closed)="closeDetail()"
+      (print)="printSlip()" />
+  }
+</div>
