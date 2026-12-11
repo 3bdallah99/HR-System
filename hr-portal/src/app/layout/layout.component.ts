@@ -13,7 +13,7 @@ import { serverMessage } from '../core/http/api-response';
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, ReactiveFormsModule],
   template: `
-    <div class="layout-wrapper" [attr.dir]="ts.isRtl() ? 'rtl' : 'ltr'" [class.rtl]="ts.isRtl()">
+    <div class="layout-wrapper" [attr.dir]="ts.isRtl() ? 'rtl' : 'ltr'" [class.rtl]="ts.isRtl()" [class.sidebar-collapsed]="!isSidebarOpen()">
       <!-- Sidebar Overlay -->
       <div class="sidebar-overlay" [class.active]="isSidebarOpen()" (click)="toggleSidebar()"></div>
 

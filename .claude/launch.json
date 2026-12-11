@@ -1,0 +1,30 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hr-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "PL.API",
+        "--launch-profile",
+        "http"
+      ],
+      "port": 5082
+    },
+    {
+      "name": "hr-portal",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "hr-portal",
+        "start",
+        "--",
+        "--port",
+        "4200"
+      ],
+      "port": 4200
+    }
+  ]
+}

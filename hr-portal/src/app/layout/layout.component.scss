@@ -336,6 +336,12 @@
       margin-left: 0;
       margin-right: var(--sidebar-width);
     }
+
+    // Collapsed sidebar: let the content take the space it leaves.
+    .sidebar-collapsed & {
+      margin-left: 0;
+      margin-right: 0;
+    }
   }
 }
 
