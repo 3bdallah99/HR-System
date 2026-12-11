@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { PositionService } from '../../core/services/position.service';
 import { DepartmentService } from '../../core/services/department.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -9,10 +10,14 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 import { CurrencyService } from '../../core/services/currency.service';
 
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { Department, Position, SavePositionDto } from '../../core/models';
+import { serverMessage } from '../../core/http/api-response';
+
+import { BlurOnWheelDirective } from '../../shared/directives/blur-on-wheel.directive';
 @Component({
   selector: 'app-position-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EmptyStateComponent],
+  imports: [BlurOnWheelDirective, CommonModule, ReactiveFormsModule, EmptyStateComponent],
   template: `
     <div class="page-container" [class.rtl]="ts.isRtl()">
       <!-- Header -->
@@ -69,7 +74,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                     <select class="form-select" id="departmentId" formControlName="departmentId">
                       <option [ngValue]="null" disabled selected>{{ ts.t().positions.selectDepartment }}</option>
                       @for (dept of departments(); track dept.id) {
-                        <option [value]="dept.id">{{ dept.name }}</option>
+                        <option [ngValue]="dept.id">{{ dept.name }}</option>
                       }
                     </select>
                     <label for="departmentId">{{ ts.t().positions.department }} *</label>
@@ -79,7 +84,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                 <!-- Base Salary -->
                 <div class="col-md-4">
                   <div class="form-floating">
-                    <input type="number" class="form-control" id="baseSalary" formControlName="baseSalary" (wheel)="$any($event.target).blur()" placeholder=" ">
+                    <input type="number" class="form-control" id="baseSalary" formControlName="baseSalary" blurOnWheel placeholder=" ">
                     <label for="baseSalary">{{ ts.t().positions.baseSalary }} *</label>
                   </div>
                 </div>
@@ -286,18 +291,18 @@ export class PositionListComponent implements OnInit {
   fb = inject(FormBuilder);
   currency = inject(CurrencyService);
 
-  data = signal<any[]>([]);
-  departments = signal<any[]>([]);
+  data = signal<Position[]>([]);
+  departments = signal<Department[]>([]);
   loading = signal(true);
   submitting = signal(false);
   searchTerm = signal('');
   showForm = signal(false);
   editingId = signal<number | null>(null);
 
-  form: FormGroup = this.fb.group({
-    title: ['', Validators.required],
-    baseSalary: [0, [Validators.required, Validators.min(1)]],
-    departmentId: [null, Validators.required]
+  form = this.fb.group({
+    title: this.fb.nonNullable.control('', Validators.required),
+    baseSalary: this.fb.nonNullable.control(0, [Validators.required, Validators.min(1)]),
+    departmentId: this.fb.control<number | null>(null, Validators.required)
   });
 
   filteredData = computed(() => {
@@ -316,19 +321,15 @@ export class PositionListComponent implements OnInit {
 
   loadDepartments() {
     this.deptSvc.getAll(1, 100).subscribe({
-      next: (res: any) => {
-        const items = res.data?.items || (Array.isArray(res.data) ? res.data : []);
-        this.departments.set(items);
-      }
+      next: page => this.departments.set(page.items)
     });
   }
 
   loadData() {
     this.loading.set(true);
     this.svc.getAll(1, 100).subscribe({
-      next: (res: any) => {
-        const items = res.data?.items || (Array.isArray(res.data) ? res.data : []);
-        this.data.set(items);
+      next: page => {
+        this.data.set(page.items);
         this.loading.set(false);
       },
       error: () => {
@@ -356,12 +357,14 @@ export class PositionListComponent implements OnInit {
     this.editingId.set(null);
   }
 
-  edit(item: any) {
+  edit(item: Position) {
     this.editingId.set(item.id);
     this.form.patchValue({
       title: item.title,
       baseSalary: item.baseSalary,
-      departmentId: item.departmentId
+      // CONTRACT MISMATCH: GetAllPositionsDto has no departmentId, so the department
+      // can't be pre-selected; the user has to pick it again (same as before typing).
+      departmentId: null
     });
     this.showForm.set(true);
   }
@@ -388,23 +391,24 @@ export class PositionListComponent implements OnInit {
     }
     this.submitting.set(true);
     const id = this.editingId();
-    const payload = {
-      title: this.form.value.title,
-      baseSalary: Number(this.form.value.baseSalary),
-      departmentId: Number(this.form.value.departmentId)
+    const value = this.form.getRawValue();
+    const payload: SavePositionDto = {
+      title: value.title,
+      baseSalary: Number(value.baseSalary),
+      departmentId: Number(value.departmentId)
     };
 
-    const req = id ? this.svc.update(id, payload) : this.svc.create(payload);
+    const req: Observable<number> = id ? this.svc.update(id, payload) : this.svc.create(payload);
 
-    (req as any).subscribe({
+    req.subscribe({
       next: () => {
         this.toast.show(this.ts.t().positions.positionSavedSuccessfully, 'success');
         this.submitting.set(false);
         this.closeForm();
         this.loadData();
       },
-      error: (err: any) => {
-        this.toast.show(err?.error?.message || (this.ts.t().positions.failedToSavePosition), 'error');
+      error: (err: unknown) => {
+        this.toast.show(serverMessage(err) || (this.ts.t().positions.failedToSavePosition), 'error');
         this.submitting.set(false);
       }
     });

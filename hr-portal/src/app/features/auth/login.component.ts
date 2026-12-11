@@ -1,10 +1,11 @@
 import { Component, inject, signal, effect } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ApiError, serverMessage } from '../../core/http/api-response';
 
 @Component({
   selector: 'app-login',
@@ -423,7 +424,7 @@ export class LoginComponent {
   showPassword = false;
   currentYear = new Date().getFullYear();
 
-  loginForm: FormGroup = this.fb.group({
+  loginForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
@@ -447,22 +448,21 @@ export class LoginComponent {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    const { email, password } = this.loginForm.value;
+    const { email, password } = this.loginForm.getRawValue();
 
+    // A rejected login arrives as an HTTP error, or as `success: false` (ApiError from unwrap()).
     this.authService.login(email, password).subscribe({
-      next: (res: any) => {
+      next: () => {
         this.isLoading.set(false);
-        if (res && res.success !== false) {
-          this.toastService.show(this.ts.t().auth.welcomeBackSignedIn, 'success');
-          this.router.navigate(['/dashboard']);
-        } else {
-          this.errorMessage.set(res?.message || (this.ts.t().auth.loginFailedPleaseVerify));
-        }
+        this.toastService.show(this.ts.t().auth.welcomeBackSignedIn, 'success');
+        this.router.navigate(['/dashboard']);
       },
-      error: (err: any) => {
+      error: (err: unknown) => {
         this.isLoading.set(false);
-        const msg = err.error?.message || (this.ts.t().auth.invalidEmailOrPassword);
-        this.errorMessage.set(msg);
+        const fallback = err instanceof ApiError
+          ? this.ts.t().auth.loginFailedPleaseVerify
+          : this.ts.t().auth.invalidEmailOrPassword;
+        this.errorMessage.set(serverMessage(err) || fallback);
       }
     });
   }

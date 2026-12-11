@@ -2,7 +2,10 @@ import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, EMPTY, catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { CreateEmployeeDto, Department, Employee, Position, UpdateEmployeeDto } from '../../core/models';
+import { serverMessage } from '../../core/http/api-response';
 import { EmployeeService } from '../../core/services/employee.service';
 import { DepartmentService } from '../../core/services/department.service';
 import { PositionService } from '../../core/services/position.service';
@@ -140,7 +143,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                     <select class="form-select rounded-3" id="departmentId" formControlName="departmentId" (change)="onDepartmentChange()">
                       <option [ngValue]="null" disabled selected>{{ ts.t().employees.selectDepartment }}</option>
                       @for (dept of departments(); track dept.id) {
-                        <option [value]="dept.id">{{ dept.name }}</option>
+                        <option [ngValue]="dept.id">{{ dept.name }}</option>
                       }
                     </select>
                     <label for="departmentId">{{ ts.t().employees.department }} *</label>
@@ -152,7 +155,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                     <select class="form-select rounded-3" id="positionId" formControlName="positionId">
                       <option [ngValue]="null" disabled selected>{{ ts.t().employees.selectPosition }}</option>
                       @for (pos of filteredPositions(); track pos.id) {
-                        <option [value]="pos.id">{{ pos.title }} ({{ pos.departmentName || (pos.baseSalary | number:'1.2-2') + ' ' + currency.currencySymbol() }})</option>
+                        <option [ngValue]="pos.id">{{ pos.title }} ({{ pos.departmentName || (pos.baseSalary | number:'1.2-2') + ' ' + currency.currencySymbol() }})</option>
                       }
                     </select>
                     <label for="positionId">{{ ts.t().employees.position }} *</label>
@@ -405,33 +408,33 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
       <!-- ======================================================== -->
       <!-- SLIDING EMPLOYEE PROFILE DETAILS MODAL / CARD OVERLAY -->
       <!-- ======================================================== -->
-      @if (selectedEmployee()) {
+      @if (selectedEmployee(); as emp) {
         <div class="modal-backdrop-custom" (click)="closeEmployeeDetails()">
           <div class="employee-detail-modal shadow-2xl rounded-4 overflow-hidden" (click)="$event.stopPropagation()">
             <!-- Banner Header -->
-            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="avatarGradient(selectedEmployee().id)">
+            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="avatarGradient(emp.id)">
               <button class="btn-close-modal rounded-circle" (click)="closeEmployeeDetails()">
                 <i class="fas fa-times"></i>
               </button>
 
               <div class="d-flex align-items-center gap-4 mt-3">
                 <div class="large-avatar-circle shadow-lg">
-                  {{ initialsOf(selectedEmployee().name) }}
-                  <span class="status-indicator" [class.online]="selectedEmployee().isActive" [class.offline]="!selectedEmployee().isActive"></span>
+                  {{ initialsOf(emp.name) }}
+                  <span class="status-indicator" [class.online]="emp.isActive" [class.offline]="!emp.isActive"></span>
                 </div>
                 <div>
                   <div class="d-flex align-items-center gap-2 mb-1">
-                    <h3 class="fw-bold mb-0">{{ selectedEmployee().name }}</h3>
-                    <span class="badge rounded-pill" [ngClass]="selectedEmployee().isActive ? 'bg-success' : 'bg-danger'" style="font-size: 0.75rem;">
-                      {{ selectedEmployee().isActive ? (ts.t().employees.active) : (ts.t().employees.inactive) }}
+                    <h3 class="fw-bold mb-0">{{ emp.name }}</h3>
+                    <span class="badge rounded-pill" [ngClass]="emp.isActive ? 'bg-success' : 'bg-danger'" style="font-size: 0.75rem;">
+                      {{ emp.isActive ? (ts.t().employees.active) : (ts.t().employees.inactive) }}
                     </span>
                   </div>
                   <div class="d-flex gap-2 flex-wrap">
                     <span class="badge bg-surface text-strong rounded-pill px-3 py-1 shadow-sm">
-                      <i class="fas fa-briefcase text-primary me-1"></i> {{ selectedEmployee().positionTitle || ts.t().common.employee }}
+                      <i class="fas fa-briefcase text-primary me-1"></i> {{ emp.positionTitle || ts.t().common.employee }}
                     </span>
                     <span class="badge bg-black bg-opacity-25 text-white rounded-pill px-3 py-1">
-                      <i class="fas fa-building me-1"></i> {{ selectedEmployee().departmentName || ts.t().employees.department }}
+                      <i class="fas fa-building me-1"></i> {{ emp.departmentName || ts.t().employees.department }}
                     </span>
                   </div>
                 </div>
@@ -454,7 +457,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                       </div>
                       <div class="info-content">
                         <small class="text-muted d-block">{{ ts.t().employees.emailAddress }}</small>
-                        <span class="fw-bold d-block text-break" [title]="selectedEmployee().email">{{ selectedEmployee().email }}</span>
+                        <span class="fw-bold d-block text-break" [title]="emp.email">{{ emp.email }}</span>
                       </div>
                     </div>
                   </div>
@@ -469,7 +472,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                       </div>
                       <div class="info-content">
                         <small class="text-muted d-block">{{ ts.t().employees.phoneNumber }}</small>
-                        <span class="fw-bold d-block" dir="ltr">{{ selectedEmployee().phone || (ts.t().employees.notSpecified) }}</span>
+                        <span class="fw-bold d-block" dir="ltr">{{ emp.phone || (ts.t().employees.notSpecified) }}</span>
                       </div>
                     </div>
                   </div>
@@ -484,7 +487,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                       </div>
                       <div class="info-content">
                         <small class="text-muted d-block">{{ ts.t().employees.address }}</small>
-                        <span class="fw-bold d-block text-break">{{ selectedEmployee().address || (ts.t().employees.notSpecified) }}</span>
+                        <span class="fw-bold d-block text-break">{{ emp.address || (ts.t().employees.notSpecified) }}</span>
                       </div>
                     </div>
                   </div>
@@ -499,7 +502,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                       </div>
                       <div class="info-content">
                         <small class="text-muted d-block">{{ ts.t().employees.hireDate }}</small>
-                        <span class="fw-bold d-block">{{ selectedEmployee().hireDate | appDate:'fullDate' }}</span>
+                        <span class="fw-bold d-block">{{ emp.hireDate | appDate:'fullDate' }}</span>
                       </div>
                     </div>
                   </div>
@@ -514,7 +517,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                       </div>
                       <div class="info-content">
                         <small class="text-muted d-block">{{ ts.t().employees.baseSalary }}</small>
-                        <span class="fw-bold text-success fs-5 d-block">{{ selectedEmployee().baseSalary | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
+                        <span class="fw-bold text-success fs-5 d-block">{{ emp.baseSalary | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
                       </div>
                     </div>
                   </div>
@@ -529,7 +532,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
                       </div>
                       <div class="info-content">
                         <small class="text-muted d-block">{{ ts.t().employees.employeeId }}</small>
-                        <span class="fw-bold d-block" dir="ltr">#EMP-{{ selectedEmployee().id }}</span>
+                        <span class="fw-bold d-block" dir="ltr">#EMP-{{ emp.id }}</span>
                       </div>
                     </div>
                   </div>
@@ -538,10 +541,10 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
               <!-- Action Buttons -->
               <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-                <button class="btn btn-outline-danger rounded-pill px-4" (click)="delete(selectedEmployee().id); closeEmployeeDetails()">
+                <button class="btn btn-outline-danger rounded-pill px-4" (click)="delete(emp.id); closeEmployeeDetails()">
                   <i class="fas fa-trash me-1"></i> {{ ts.t().common.delete }}
                 </button>
-                <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit(selectedEmployee()); closeEmployeeDetails()">
+                <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit(emp); closeEmployeeDetails()">
                   <i class="fas fa-pen me-1"></i> {{ ts.t().employees.editProfile }}
                 </button>
               </div>
@@ -816,9 +819,9 @@ export class EmployeeListComponent implements OnInit {
   private search$ = new Subject<string>();
   private reload$ = new Subject<void>();
 
-  data = signal<any[]>([]);
-  departments = signal<any[]>([]);
-  positions = signal<any[]>([]);
+  data = signal<Employee[]>([]);
+  departments = signal<Department[]>([]);
+  positions = signal<Position[]>([]);
   totalCount = signal(0);
   loading = signal(true);
   submitting = signal(false);
@@ -831,26 +834,27 @@ export class EmployeeListComponent implements OnInit {
 
   // Modern UI states
   viewMode = signal<'cards' | 'table'>('table');
-  selectedEmployee = signal<any | null>(null);
+  selectedEmployee = signal<Employee | null>(null);
 
   page = signal(1);
   pageSize = signal(12);
 
-  form: FormGroup = this.fb.group({
-    name: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
-    phone: ['', Validators.required],
-    address: ['', Validators.required],
-    hireDate: ['', Validators.required],
-    departmentId: [null, Validators.required],
-    positionId: [null, Validators.required],
-    isActive: [true]
+  form = this.fb.group({
+    name: this.fb.nonNullable.control('', Validators.required),
+    email: this.fb.nonNullable.control('', [Validators.required, Validators.email]),
+    phone: this.fb.nonNullable.control('', Validators.required),
+    address: this.fb.nonNullable.control('', Validators.required),
+    hireDate: this.fb.nonNullable.control('', Validators.required),
+    departmentId: this.fb.control<number | null>(null, Validators.required),
+    positionId: this.fb.control<number | null>(null, Validators.required),
+    isActive: this.fb.nonNullable.control(true)
   });
 
   filteredPositions = computed(() => {
-    const selectedDeptId = this.form.get('departmentId')?.value;
-    if (!selectedDeptId) return this.positions();
-    return this.positions().filter(p => !p.departmentId || p.departmentId === Number(selectedDeptId));
+    // CONTRACT MISMATCH: GetAllPositionsDto has no departmentId, so positions can't be
+    // filtered by department; every position is offered (same result as before typing,
+    // when `!p.departmentId` was always true).
+    return this.positions();
   });
 
   // Shared helpers, used by the profile banner in the template.
@@ -872,10 +876,9 @@ export class EmployeeListComponent implements OnInit {
         );
       }),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe((res: any) => {
-      const items = res.data?.items || (Array.isArray(res.data) ? res.data : (res.data?.items || res.items || []));
-      this.data.set(items);
-      this.totalCount.set((res.data?.totalCount ?? res.totalCount) ?? items.length);
+    ).subscribe(page => {
+      this.data.set(page.items);
+      this.totalCount.set(page.totalCount);
       this.loading.set(false);
     });
 
@@ -895,17 +898,11 @@ export class EmployeeListComponent implements OnInit {
 
   loadDropdowns() {
     this.deptSvc.getAll(1, 100).subscribe({
-      next: (res: any) => {
-        const items = res.data?.items || (Array.isArray(res.data) ? res.data : []);
-        this.departments.set(items);
-      }
+      next: page => this.departments.set(page.items)
     });
 
     this.posSvc.getAll(1, 100).subscribe({
-      next: (res: any) => {
-        const items = res.data?.items || (Array.isArray(res.data) ? res.data : []);
-        this.positions.set(items);
-      }
+      next: page => this.positions.set(page.items)
     });
   }
 
@@ -932,7 +929,7 @@ export class EmployeeListComponent implements OnInit {
     this.search$.next((event.target as HTMLInputElement).value);
   }
 
-  viewEmployeeDetails(item: any) {
+  viewEmployeeDetails(item: Employee) {
     this.selectedEmployee.set(item);
   }
 
@@ -957,7 +954,7 @@ export class EmployeeListComponent implements OnInit {
     this.editingManagerId.set(null);
   }
 
-  edit(item: any) {
+  edit(item: Employee) {
     this.editingId.set(item.id);
     this.editingManagerId.set(item.managerId ?? null);
     this.form.patchValue({
@@ -968,7 +965,7 @@ export class EmployeeListComponent implements OnInit {
       hireDate: item.hireDate ? item.hireDate.substring(0, 10) : '',
       departmentId: item.departmentId,
       positionId: item.positionId,
-      isActive: item.isActive !== undefined ? item.isActive : true
+      isActive: item.isActive
     });
     this.showForm.set(true);
   }
@@ -995,25 +992,30 @@ export class EmployeeListComponent implements OnInit {
     }
     this.submitting.set(true);
     const id = this.editingId();
-    const payload = {
-      ...this.form.value,
-      departmentId: Number(this.form.value.departmentId),
-      positionId: Number(this.form.value.positionId),
-      isActive: Boolean(this.form.value.isActive),
+    const value = this.form.getRawValue();
+    const payload: CreateEmployeeDto & UpdateEmployeeDto = {
+      name: value.name,
+      email: value.email,
+      phone: value.phone,
+      address: value.address,
+      hireDate: value.hireDate,
+      departmentId: Number(value.departmentId),
+      positionId: Number(value.positionId),
+      isActive: Boolean(value.isActive),
       managerId: id ? this.editingManagerId() : null
     };
 
-    const req = id ? this.svc.update(id, payload) : this.svc.create(payload);
+    const req: Observable<unknown> = id ? this.svc.update(id, payload) : this.svc.create(payload);
 
-    (req as any).subscribe({
+    req.subscribe({
       next: () => {
         this.toast.show(this.ts.t().employees.employeeSavedSuccessfully, 'success');
         this.submitting.set(false);
         this.closeForm();
         this.loadData();
       },
-      error: (err: any) => {
-        this.toast.show(err?.error?.message || (this.ts.t().employees.failedToSaveEmployee), 'error');
+      error: (err: unknown) => {
+        this.toast.show(serverMessage(err) || (this.ts.t().employees.failedToSaveEmployee), 'error');
         this.submitting.set(false);
       }
     });

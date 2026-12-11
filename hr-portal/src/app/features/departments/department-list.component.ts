@@ -1,6 +1,8 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { Department, SaveDepartmentDto } from '../../core/models';
 import { DepartmentService } from '../../core/services/department.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -241,10 +243,10 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
       }
 
       <!-- DEPARTMENT DETAILS POPUP MODAL -->
-      @if (selectedDept()) {
+      @if (selectedDept(); as dept) {
         <div class="modal-backdrop-custom" (click)="closeDepartmentDetails()">
           <div class="employee-detail-modal shadow-2xl rounded-4 overflow-hidden" (click)="$event.stopPropagation()">
-            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="getDeptGradient(selectedDept().id)">
+            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="getDeptGradient(dept.id)">
               <button class="btn-close-modal rounded-circle" (click)="closeDepartmentDetails()">
                 <i class="fas fa-times"></i>
               </button>
@@ -253,9 +255,9 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   <i class="fas fa-building fa-lg"></i>
                 </div>
                 <div>
-                  <h3 class="fw-bold mb-1">{{ selectedDept().name }}</h3>
+                  <h3 class="fw-bold mb-1">{{ dept.name }}</h3>
                   <span class="badge bg-surface text-strong rounded-pill px-3 py-1">
-                    {{ ts.t().departments.codeLabel }} #DEPT-{{ selectedDept().id }}
+                    {{ ts.t().departments.codeLabel }} #DEPT-{{ dept.id }}
                   </span>
                 </div>
               </div>
@@ -275,7 +277,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                       </div>
                       <div>
                         <small class="text-muted d-block">{{ ts.t().departments.employeeCount }}</small>
-                        <span class="fs-4 fw-bold text-primary">{{ selectedDept().employeeCount || 0 }}</span>
+                        <span class="fs-4 fw-bold text-primary">{{ dept.employeeCount || 0 }}</span>
                       </div>
                     </div>
                   </div>
@@ -289,7 +291,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                       </div>
                       <div>
                         <small class="text-muted d-block">{{ ts.t().departments.positionCount }}</small>
-                        <span class="fs-4 fw-bold text-info">{{ selectedDept().positionCount || 0 }}</span>
+                        <span class="fs-4 fw-bold text-info">{{ dept.positionCount || 0 }}</span>
                       </div>
                     </div>
                   </div>
@@ -298,10 +300,10 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 
               <!-- Action Buttons -->
               <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-                <button class="btn btn-outline-danger rounded-pill px-4" (click)="delete(selectedDept().id); closeDepartmentDetails()">
+                <button class="btn btn-outline-danger rounded-pill px-4" (click)="delete(dept.id); closeDepartmentDetails()">
                   <i class="fas fa-trash me-1"></i> {{ ts.t().common.delete }}
                 </button>
-                <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit(selectedDept()); closeDepartmentDetails()">
+                <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit(dept); closeDepartmentDetails()">
                   <i class="fas fa-pen me-1"></i> {{ ts.t().common.edit }}
                 </button>
               </div>
@@ -412,7 +414,7 @@ export class DepartmentListComponent implements OnInit {
   svc = inject(DepartmentService);
   fb = inject(FormBuilder);
 
-  data = signal<any[]>([]);
+  data = signal<Department[]>([]);
   loading = signal(true);
   submitting = signal(false);
   searchTerm = signal('');
@@ -420,9 +422,9 @@ export class DepartmentListComponent implements OnInit {
   editingId = signal<number | null>(null);
 
   viewMode = signal<'cards' | 'table'>('cards');
-  selectedDept = signal<any | null>(null);
+  selectedDept = signal<Department | null>(null);
 
-  form: FormGroup = this.fb.group({
+  form = this.fb.nonNullable.group({
     name: ['', Validators.required]
   });
 
@@ -452,9 +454,8 @@ export class DepartmentListComponent implements OnInit {
   loadData() {
     this.loading.set(true);
     this.svc.getAll(1, 100).subscribe({
-      next: (res: any) => {
-        const items = res.data?.items || (Array.isArray(res.data) ? res.data : []);
-        this.data.set(items);
+      next: page => {
+        this.data.set(page.items);
         this.loading.set(false);
       },
       error: () => {
@@ -468,7 +469,7 @@ export class DepartmentListComponent implements OnInit {
     this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
-  viewDepartmentDetails(item: any) {
+  viewDepartmentDetails(item: Department) {
     this.selectedDept.set(item);
   }
 
@@ -490,7 +491,7 @@ export class DepartmentListComponent implements OnInit {
     this.editingId.set(null);
   }
 
-  edit(item: any) {
+  edit(item: Department) {
     this.editingId.set(item.id);
     this.form.patchValue({ name: item.name });
     this.showForm.set(true);
@@ -515,11 +516,11 @@ export class DepartmentListComponent implements OnInit {
     if (this.form.invalid) return;
     this.submitting.set(true);
     const id = this.editingId();
-    const payload = { name: this.form.value.name };
+    const payload: SaveDepartmentDto = { name: this.form.getRawValue().name };
 
-    const req = id ? this.svc.update(id, payload) : this.svc.create(payload);
+    const req: Observable<unknown> = id ? this.svc.update(id, payload) : this.svc.create(payload);
 
-    (req as any).subscribe({
+    req.subscribe({
       next: () => {
         this.toast.show(this.ts.t().departments.departmentSavedSuccessfully, 'success');
         this.submitting.set(false);

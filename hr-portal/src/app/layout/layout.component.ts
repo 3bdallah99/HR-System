@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal, HostListener } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../core/auth/auth.service';
 import { TranslationService } from '../core/services/translation.service';
 import { ToastService } from '../core/services/toast.service';
 import { ThemeService } from '../core/services/theme.service';
+import { serverMessage } from '../core/http/api-response';
 
 @Component({
   selector: 'app-layout',
@@ -183,7 +184,7 @@ export class LayoutComponent {
   isChangePasswordModalOpen = signal(false);
   isSubmitting = signal(false);
 
-  passwordForm: FormGroup = this.fb.group({
+  passwordForm = this.fb.nonNullable.group({
     currentPassword: ['', Validators.required],
     newPassword: ['', Validators.required]
   });
@@ -303,7 +304,7 @@ export class LayoutComponent {
     }
     
     this.isSubmitting.set(true);
-    const { currentPassword, newPassword } = this.passwordForm.value;
+    const { currentPassword, newPassword } = this.passwordForm.getRawValue();
     
     this.authService.changePassword(currentPassword, newPassword).subscribe({
       next: () => {
@@ -311,8 +312,8 @@ export class LayoutComponent {
         this.closeChangePasswordModal();
         this.isSubmitting.set(false);
       },
-      error: (err) => {
-        this.toast.show(err.message || 'Failed to change password', 'error');
+      error: (err: unknown) => {
+        this.toast.show(serverMessage(err) || 'Failed to change password', 'error');
         this.isSubmitting.set(false);
       }
     });

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LeaveService } from '../../core/services/leave.service';
+import { LeaveBalance } from '../../core/models';
 import { AuthService } from '../../core/auth/auth.service';
 
 import { LeaveTypePipe } from '../../shared/pipes/leave-type.pipe';
@@ -115,7 +116,7 @@ export class LeaveBalancesComponent {
   leaveSvc = inject(LeaveService);
   authService = inject(AuthService);
   
-  items = signal<any[]>([]);
+  items = signal<LeaveBalance[]>([]);
   loading = signal(false);
 
   constructor() {
@@ -131,8 +132,8 @@ export class LeaveBalancesComponent {
 
     this.loading.set(true);
     this.leaveSvc.getBalances(empId).subscribe({
-      next: (res: any) => {
-        this.items.set((Array.isArray(res.data) ? res.data : (res.data?.items || [])));
+      next: balances => {
+        this.items.set(balances);
         this.loading.set(false);
       },
       error: () => {

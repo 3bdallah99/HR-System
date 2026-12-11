@@ -7,10 +7,10 @@ export class TranslatePipe implements PipeTransform {
   
   transform(key: string): string {
     const keys = key.split('.');
-    let result: any = this.ts.t();
+    let result: unknown = this.ts.t();
     for (const k of keys) {
-      result = result?.[k];
+      result = result && typeof result === 'object' ? (result as Record<string, unknown>)[k] : undefined;
     }
-    return result || key;
+    return typeof result === 'string' && result ? result : key;
   }
 }

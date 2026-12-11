@@ -9,10 +9,17 @@ import { EmployeeService } from '../../core/services/employee.service';
 import { CurrencyService } from '../../core/services/currency.service';
 
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { Employee, SalaryStructure, SetSalaryStructureDto } from '../../core/models';
+import { serverMessage } from '../../core/http/api-response';
+
+/** The add/edit form: the API body plus the employee picker (null until chosen). */
+type SalaryStructureForm = Omit<SetSalaryStructureDto, 'employeeId'> & { employeeId: number | null };
+
+import { BlurOnWheelDirective } from '../../shared/directives/blur-on-wheel.directive';
 @Component({
   selector: 'app-salary-structure',
   standalone: true,
-  imports: [CommonModule, FormsModule, EmptyStateComponent],
+  imports: [BlurOnWheelDirective, CommonModule, FormsModule, EmptyStateComponent],
   template: `
     <div class="salary-structure-page" [dir]="isRtl() ? 'rtl' : 'ltr'">
       <div class="hr-page-header">
@@ -62,27 +69,27 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   </h6>
                   <div class="mb-3">
                     <label class="form-label small">{{ t().salaryStructure.basicSalary }} <span class="text-danger">*</span></label>
-                    <input type="number" class="form-control custom-input" name="basicSalary" [(ngModel)]="currentForm.basicSalary" (wheel)="$any($event.target).blur()" required min="0">
+                    <input type="number" class="form-control custom-input" name="basicSalary" [(ngModel)]="currentForm.basicSalary" blurOnWheel required min="0">
                   </div>
                   <div class="mb-3">
                     <label class="form-label small">{{ t().salaryStructure.housingAllowance }}</label>
-                    <input type="number" class="form-control custom-input" name="housingAllowance" [(ngModel)]="currentForm.housingAllowance" (wheel)="$any($event.target).blur()" min="0">
+                    <input type="number" class="form-control custom-input" name="housingAllowance" [(ngModel)]="currentForm.housingAllowance" blurOnWheel min="0">
                   </div>
                   <div class="mb-3">
                     <label class="form-label small">{{ t().salaryStructure.transportAllowance }}</label>
-                    <input type="number" class="form-control custom-input" name="transportationAllowance" [(ngModel)]="currentForm.transportationAllowance" (wheel)="$any($event.target).blur()" min="0">
+                    <input type="number" class="form-control custom-input" name="transportationAllowance" [(ngModel)]="currentForm.transportationAllowance" blurOnWheel min="0">
                   </div>
                   <div class="mb-3">
                     <label class="form-label small">{{ t().salaryStructure.mealAllowance }}</label>
-                    <input type="number" class="form-control custom-input" name="mealAllowance" [(ngModel)]="currentForm.mealAllowance" (wheel)="$any($event.target).blur()" min="0">
+                    <input type="number" class="form-control custom-input" name="mealAllowance" [(ngModel)]="currentForm.mealAllowance" blurOnWheel min="0">
                   </div>
                   <div class="mb-3">
                     <label class="form-label small">{{ t().salaryStructure.otherAllowances }}</label>
-                    <input type="number" class="form-control custom-input" name="otherAllowances" [(ngModel)]="currentForm.otherAllowances" (wheel)="$any($event.target).blur()" min="0">
+                    <input type="number" class="form-control custom-input" name="otherAllowances" [(ngModel)]="currentForm.otherAllowances" blurOnWheel min="0">
                   </div>
                   <div class="mb-2">
                     <label class="form-label small">{{ t().salaryStructure.overtimePay }}</label>
-                    <input type="number" class="form-control custom-input" name="overtimePay" [(ngModel)]="currentForm.overtimePay" (wheel)="$any($event.target).blur()" min="0">
+                    <input type="number" class="form-control custom-input" name="overtimePay" [(ngModel)]="currentForm.overtimePay" blurOnWheel min="0">
                   </div>
                 </div>
               </div>
@@ -95,15 +102,15 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
                   </h6>
                   <div class="mb-3">
                     <label class="form-label small">{{ t().salaryStructure.socialInsurance }}</label>
-                    <input type="number" class="form-control custom-input" name="socialInsurance" [(ngModel)]="currentForm.socialInsurance" (wheel)="$any($event.target).blur()" min="0">
+                    <input type="number" class="form-control custom-input" name="socialInsurance" [(ngModel)]="currentForm.socialInsurance" blurOnWheel min="0">
                   </div>
                   <div class="mb-3">
                     <label class="form-label small">{{ t().salaryStructure.taxAmount }}</label>
-                    <input type="number" class="form-control custom-input" name="taxAmount" [(ngModel)]="currentForm.taxAmount" (wheel)="$any($event.target).blur()" min="0">
+                    <input type="number" class="form-control custom-input" name="taxAmount" [(ngModel)]="currentForm.taxAmount" blurOnWheel min="0">
                   </div>
                   <div class="mb-3">
                     <label class="form-label small">{{ t().salaryStructure.otherDeductions }}</label>
-                    <input type="number" class="form-control custom-input" name="otherDeductions" [(ngModel)]="currentForm.otherDeductions" (wheel)="$any($event.target).blur()" min="0">
+                    <input type="number" class="form-control custom-input" name="otherDeductions" [(ngModel)]="currentForm.otherDeductions" blurOnWheel min="0">
                   </div>
 
                   <!-- Summary Box in Form -->
@@ -225,15 +232,15 @@ export class SalaryStructureComponent implements OnInit {
   t = computed(() => this.ts.t());
   isRtl = computed(() => this.ts.isRtl());
 
-  structures = signal<any[]>([]);
-  employees = signal<any[]>([]);
+  structures = signal<SalaryStructure[]>([]);
+  employees = signal<Employee[]>([]);
   loading = signal<boolean>(false);
   saving = signal<boolean>(false);
   showForm = signal<boolean>(false);
   editingId = signal<number | null>(null);
 
-  currentForm = {
-    employeeId: null as number | null,
+  currentForm: SalaryStructureForm = {
+    employeeId: null,
     basicSalary: 0,
     housingAllowance: 0,
     transportationAllowance: 0,
@@ -272,8 +279,8 @@ export class SalaryStructureComponent implements OnInit {
   loadStructures() {
     this.loading.set(true);
     this.payrollService.getAllSalaryStructures().subscribe({
-      next: (res: any) => {
-        this.structures.set(Array.isArray(res.data) ? res.data : (res.data?.items || []));
+      next: structures => {
+        this.structures.set(structures);
         this.loading.set(false);
       },
       error: () => {
@@ -285,9 +292,7 @@ export class SalaryStructureComponent implements OnInit {
 
   loadEmployees() {
     this.employeeService.getAll(1, 100).subscribe({
-      next: (res: any) => {
-        this.employees.set(res.data?.items || (Array.isArray(res.data) ? res.data : []));
-      }
+      next: page => this.employees.set(page.items)
     });
   }
 
@@ -298,7 +303,7 @@ export class SalaryStructureComponent implements OnInit {
     }
   }
 
-  editStructure(item: any) {
+  editStructure(item: SalaryStructure) {
     this.editingId.set(item.employeeId);
     this.currentForm = {
       employeeId: item.employeeId,
@@ -332,12 +337,15 @@ export class SalaryStructureComponent implements OnInit {
   }
 
   saveStructure() {
-    if (!this.currentForm.employeeId) return;
+    const employeeId = this.currentForm.employeeId;
+    if (!employeeId) return;
 
     this.saving.set(true);
-    const ob$ = this.editingId() 
-      ? this.payrollService.updateSalaryStructure(this.editingId()!, this.currentForm)
-      : this.payrollService.createSalaryStructure(this.currentForm);
+    const dto = { ...this.currentForm, employeeId };
+    const editingId = this.editingId();
+    const ob$ = editingId !== null
+      ? this.payrollService.setSalaryStructure(editingId, dto)
+      : this.payrollService.createSalaryStructure(dto);
 
     ob$.subscribe({
       next: () => {
@@ -346,9 +354,9 @@ export class SalaryStructureComponent implements OnInit {
         this.loadStructures();
         this.toggleForm();
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.saving.set(false);
-        this.toast.show(err.error?.message || this.t().salaryStructure.saveError, 'error');
+        this.toast.show(serverMessage(err) || this.t().salaryStructure.saveError, 'error');
       }
     });
   }
@@ -364,8 +372,8 @@ export class SalaryStructureComponent implements OnInit {
           this.toast.show(this.t().salaryStructure.deleteSuccess, 'success');
           this.loadStructures();
         },
-        error: (err) => {
-          this.toast.show(err.error?.message || this.t().salaryStructure.deleteError, 'error');
+        error: (err: unknown) => {
+          this.toast.show(serverMessage(err) || this.t().salaryStructure.deleteError, 'error');
         }
       });
     }

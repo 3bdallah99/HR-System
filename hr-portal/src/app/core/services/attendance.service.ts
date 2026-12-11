@@ -1,17 +1,21 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 import {
   ApiResponse,
   PaginatedResult,
   AttendancePaginatedResult,
   AttendanceRecord,
+  AttendanceStatus,
+  EmployeeAttendanceRecord,
   DepartmentAttendance,
   TardinessSummary,
   CreateAttendanceDto,
   UpdateAttendanceDto,
   UploadAttendanceSheetResult,
   MonthlyAttendanceMatrix
-} from '../util/models';
+} from '../models';
+import { unwrap } from '../http/api-response';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
@@ -21,73 +25,95 @@ export class AttendanceService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/attendance`;
 
-  getByEmployee(employeeId: number, from?: string, to?: string, page = 1, pageSize = 31) {
+  getAll(
+    page: number,
+    pageSize: number,
+    employeeId?: number,
+    from?: string,
+    to?: string,
+    status?: AttendanceStatus | ''
+  ): Observable<AttendancePaginatedResult<AttendanceRecord>> {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
-    if (from) params = params.set('from', from);
-    if (to) params = params.set('to', to);
-    return this.http.get<ApiResponse<PaginatedResult<AttendanceRecord>>>(
-      `${this.baseUrl}/employee/${employeeId}`,
-      { params }
-    );
-  }
-
-  getDepartmentByDate(departmentId: number, date: string) {
-    return this.http.get<ApiResponse<DepartmentAttendance>>(
-      `${this.baseUrl}/department/${departmentId}/date/${date}`
-    );
-  }
-
-  getTardiness(employeeId: number, year: number, month: number) {
-    const params = new HttpParams().set('year', year).set('month', month);
-    return this.http.get<ApiResponse<TardinessSummary>>(
-      `${this.baseUrl}/tardiness/${employeeId}`,
-      { params }
-    );
-  }
-
-  create(dto: CreateAttendanceDto) {
-    return this.http.post<ApiResponse<number>>(this.baseUrl, dto);
-  }
-
-  update(id: number, dto: UpdateAttendanceDto) {
-    return this.http.put<ApiResponse<string>>(`${this.baseUrl}/${id}`, dto);
-  }
-
-  
-  getAll(page: number, pageSize: number, empId?: number, from?: string, to?: string, status?: string) {
-    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
-    if (empId) params = params.set('employeeId', empId);
+    if (employeeId) params = params.set('employeeId', employeeId);
     if (from) params = params.set('from', from);
     if (to) params = params.set('to', to);
     if (status) params = params.set('status', status);
-    return this.http.get<ApiResponse<AttendancePaginatedResult<any>>>(this.baseUrl, { params });
+    return this.http
+      .get<ApiResponse<AttendancePaginatedResult<AttendanceRecord>>>(this.baseUrl, { params })
+      .pipe(unwrap());
   }
 
-  uploadAttendanceSheet(file: File) {
-    const formData = new FormData();
-    formData.append('file', file, file.name);
-    return this.http.post<ApiResponse<UploadAttendanceSheetResult>>(`${this.baseUrl}/upload`, formData);
+  getByEmployee(
+    employeeId: number,
+    from?: string,
+    to?: string,
+    page = 1,
+    pageSize = 31
+  ): Observable<PaginatedResult<EmployeeAttendanceRecord>> {
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http
+      .get<ApiResponse<PaginatedResult<EmployeeAttendanceRecord>>>(
+        `${this.baseUrl}/employee/${employeeId}`,
+        { params }
+      )
+      .pipe(unwrap());
   }
 
-  downloadTemplate(format: 'excel' | 'csv' = 'excel') {
-    return this.http.get(`${this.baseUrl}/template?format=${format}`, {
-      responseType: 'blob'
-    });
+  getDepartmentByDate(departmentId: number, date: string): Observable<DepartmentAttendance> {
+    return this.http
+      .get<ApiResponse<DepartmentAttendance>>(`${this.baseUrl}/department/${departmentId}/date/${date}`)
+      .pipe(unwrap());
   }
 
-  getMonthlyMatrix(year: number, month: number, departmentId?: number, isPayrollCycle = false) {
+  getTardiness(employeeId: number, year: number, month: number): Observable<TardinessSummary> {
+    const params = new HttpParams().set('year', year).set('month', month);
+    return this.http
+      .get<ApiResponse<TardinessSummary>>(`${this.baseUrl}/tardiness/${employeeId}`, { params })
+      .pipe(unwrap());
+  }
+
+  getMonthlyMatrix(
+    year: number,
+    month: number,
+    departmentId?: number,
+    isPayrollCycle = false
+  ): Observable<MonthlyAttendanceMatrix> {
     let params = new HttpParams()
       .set('year', year)
       .set('month', month)
       .set('isPayrollCycle', isPayrollCycle);
     if (departmentId) params = params.set('departmentId', departmentId);
-    return this.http.get<ApiResponse<MonthlyAttendanceMatrix>>(
-      `${this.baseUrl}/monthly-matrix`,
-      { params }
-    );
+    return this.http
+      .get<ApiResponse<MonthlyAttendanceMatrix>>(`${this.baseUrl}/monthly-matrix`, { params })
+      .pipe(unwrap());
   }
 
-  delete(id: number) {
-    return this.http.delete<ApiResponse<string>>(`${this.baseUrl}/${id}`);
+  /** Returns the new record's id. */
+  create(dto: CreateAttendanceDto): Observable<number> {
+    return this.http.post<ApiResponse<number>>(this.baseUrl, dto).pipe(unwrap());
+  }
+
+  update(id: number, dto: UpdateAttendanceDto): Observable<string> {
+    return this.http.put<ApiResponse<string>>(`${this.baseUrl}/${id}`, dto).pipe(unwrap());
+  }
+
+  delete(id: number): Observable<string> {
+    return this.http.delete<ApiResponse<string>>(`${this.baseUrl}/${id}`).pipe(unwrap());
+  }
+
+  uploadAttendanceSheet(file: File): Observable<UploadAttendanceSheetResult> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+    return this.http
+      .post<ApiResponse<UploadAttendanceSheetResult>>(`${this.baseUrl}/upload`, formData)
+      .pipe(unwrap());
+  }
+
+  /** The template file itself (not wrapped in ApiResponse). */
+  downloadTemplate(format: 'excel' | 'csv' = 'excel'): Observable<Blob> {
+    const params = new HttpParams().set('format', format);
+    return this.http.get(`${this.baseUrl}/template`, { params, responseType: 'blob' });
   }
 }

@@ -8,10 +8,34 @@ import { CurrencyService } from '../../core/services/currency.service';
 
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { PayrollSlip, PayrollSummaryItem } from '../../core/models';
+
+/**
+ * One table row. HR sees PayrollSummaryItem; an employee sees their own PayrollSlip,
+ * which has no employee/department/position fields (employeeId/Name are filled in here).
+ */
+export type PayslipRow = Pick<
+  PayrollSummaryItem,
+  | 'id' | 'employeeId' | 'employeeName' | 'basicSalary' | 'grossPay' | 'overtimePay'
+  | 'absenceDeduction' | 'tardinessDeduction' | 'totalDeductions' | 'netPay'
+  | 'daysPresent' | 'daysAbsent' | 'paymentDate'
+> & { departmentName?: string; positionTitle?: string; month?: number };
+
+/** The KPI cards above the table. */
+export interface PayslipTotals {
+  totalBasicSalary: number;
+  totalGrossPay: number;
+  totalOvertimePay: number;
+  totalDeductions: number;
+  totalNetPay: number;
+  totalEmployees: number;
+}
+
+import { BlurOnWheelDirective } from '../../shared/directives/blur-on-wheel.directive';
 @Component({
   selector: 'app-payslip-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, EmptyStateComponent, AppDatePipe],
+  imports: [BlurOnWheelDirective, CommonModule, FormsModule, EmptyStateComponent, AppDatePipe],
   template: `
     <div class="payslip-page" [dir]="isRtl() ? 'rtl' : 'ltr'">
       <div class="hr-page-header">
@@ -39,7 +63,7 @@ import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 
         <div class="form-group">
           <label class="form-label text-secondary small fw-semibold">{{ t().payroll.year }}</label>
-          <input type="number" class="form-control" [ngModel]="year()" (ngModelChange)="year.set(+$event)" (wheel)="$any($event.target).blur()" min="2020" max="2035">
+          <input type="number" class="form-control" [ngModel]="year()" (ngModelChange)="year.set(+$event)" blurOnWheel min="2020" max="2035">
         </div>
 
         <div class="filter-actions">
@@ -334,10 +358,10 @@ export class PayslipListComponent implements OnInit {
   month = signal<number>(new Date().getMonth() + 1);
   year = signal<number>(new Date().getFullYear());
   
-  payslips = signal<any[]>([]);
-  summary = signal<any | null>(null);
+  payslips = signal<PayslipRow[]>([]);
+  summary = signal<PayslipTotals | null>(null);
   loading = signal<boolean>(false);
-  selectedSlip = signal<any | null>(null);
+  selectedSlip = signal<PayslipRow | null>(null);
 
   cycleRange = computed(() => {
     const m = this.month();
@@ -366,26 +390,19 @@ export class PayslipListComponent implements OnInit {
     this.loading.set(true);
 
     if (this.authService.isHR()) {
-      this.payrollService.getPayslips(this.month(), this.year()).subscribe({
-        next: (res: any) => {
+      this.payrollService.getByMonth(this.month(), this.year()).subscribe({
+        next: data => {
           this.loading.set(false);
-          const data = res.data;
-          if (data) {
-            this.summary.set({
-              totalBasicSalary: data.totalBasicSalary,
-              totalGrossPay: data.totalGrossPay,
-              totalOvertimePay: data.totalOvertimePay,
-              totalDeductions: data.totalDeductions,
-              totalNetPay: data.totalNetPay,
-              totalEmployees: data.totalEmployees
-            });
-            // Match 'payslips', 'slips', 'items', or array
-            const list = data.payslips || data.slips || data.items || (Array.isArray(data) ? data : []);
-            this.payslips.set(list);
-          } else {
-            this.summary.set(null);
-            this.payslips.set([]);
-          }
+          this.summary.set({
+            totalBasicSalary: data.totalBasicSalary,
+            totalGrossPay: data.totalGrossPay,
+            totalOvertimePay: data.totalOvertimePay,
+            totalDeductions: data.totalDeductions,
+            totalNetPay: data.totalNetPay,
+            // Was `data.totalEmployees`, which the DTO doesn't have (always showed 0).
+            totalEmployees: data.payslipsCount
+          });
+          this.payslips.set(data.payslips);
         },
         error: () => {
           this.loading.set(false);
@@ -403,22 +420,23 @@ export class PayslipListComponent implements OnInit {
       }
 
       this.payrollService.getByEmployee(empId, this.year()).subscribe({
-        next: (res: any) => {
+        next: page => {
           this.loading.set(false);
-          const raw = res.data?.items || (Array.isArray(res.data) ? res.data : (res.items || []));
-          const listWithMeta = raw.map((item: any) => ({
+          // PayrollSlip carries no employee fields; label the rows with the signed-in user.
+          const employeeName = this.authService.currentUser()?.email?.split('@')?.[0] || `Employee #${empId}`;
+          const listWithMeta: PayslipRow[] = page.items.map((item: PayrollSlip) => ({
             ...item,
-            employeeId: item.employeeId || empId,
-            employeeName: item.employeeName || (this.authService.currentUser()?.email?.split('@')?.[0] || `Employee #${empId}`)
+            employeeId: empId,
+            employeeName
           }));
-          const filtered = listWithMeta.filter((item: any) => item.month === this.month());
+          const filtered = listWithMeta.filter(item => item.month === this.month());
           const displayList = filtered.length > 0 ? filtered : (this.month() ? [] : listWithMeta);
           this.payslips.set(displayList);
 
           if (displayList.length > 0) {
-            const totalGross = displayList.reduce((sum: number, s: any) => sum + (s.grossPay || 0), 0);
-            const totalDeductions = displayList.reduce((sum: number, s: any) => sum + (s.totalDeductions || 0), 0);
-            const totalNet = displayList.reduce((sum: number, s: any) => sum + (s.netPay || 0), 0);
+            const totalGross = displayList.reduce((sum, s) => sum + (s.grossPay || 0), 0);
+            const totalDeductions = displayList.reduce((sum, s) => sum + (s.totalDeductions || 0), 0);
+            const totalNet = displayList.reduce((sum, s) => sum + (s.netPay || 0), 0);
             this.summary.set({
               totalBasicSalary: displayList[0]?.basicSalary || 0,
               totalGrossPay: totalGross,
@@ -440,7 +458,7 @@ export class PayslipListComponent implements OnInit {
     }
   }
 
-  openDetail(slip: any) {
+  openDetail(slip: PayslipRow) {
     this.selectedSlip.set(slip);
   }
 

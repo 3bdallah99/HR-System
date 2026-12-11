@@ -10,11 +10,20 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import {
   UploadAttendanceSheetResult,
+  AttendanceRecord,
+  AttendanceStatus,
   AttendanceSummary,
+  EmployeeAttendanceRecord,
   MonthlyAttendanceMatrix,
   TardinessSummary,
-  Department
-} from '../../core/util/models';
+  Department,
+  Employee
+} from '../../core/models';
+import { serverMessage } from '../../core/http/api-response';
+
+/** Everything resolveItemStatus() looks at; both record types satisfy it. */
+type StatusSource = Pick<AttendanceRecord, 'status' | 'note' | 'clockIn'> & { lateMinutes?: number };
+export type ResolvedStatus = 'present' | 'late' | 'absent' | 'onLeave' | 'weekend';
 
 @Component({
   selector: 'app-attendance',
@@ -579,7 +588,7 @@ import {
                 <option [ngValue]="undefined">{{ ts.t().attendance.selectEmployee2 }}</option>
                 @for (emp of employees(); track emp.id) {
                   <option [ngValue]="emp.id">
-                    {{ emp.firstName }} {{ emp.lastName }} {{ emp.badgeNumber ? '(' + emp.badgeNumber + ')' : '(#' + emp.id + ')' }}
+                    {{ emp.name }} {{ emp.badgeNumber ? '(' + emp.badgeNumber + ')' : '(#' + emp.id + ')' }}
                   </option>
                 }
               </select>
@@ -713,13 +722,9 @@ import {
                           }
                         </td>
                         <td>
-                          @if (rec.lateMinutes && rec.lateMinutes > 0) {
-                            <span class="badge bg-warning-subtle text-warning fw-semibold font-monospace">
-                              {{ rec.lateMinutes }} {{ ts.t().attendance.min }}
-                            </span>
-                          } @else {
-                            <span class="text-muted">-</span>
-                          }
+                          <!-- CONTRACT MISMATCH: GetAttendanceByEmployeeDto has no lateMinutes,
+                               so this column can only show "-" until the backend adds it. -->
+                          <span class="text-muted">-</span>
                         </td>
                         <td>
                           @switch (resolveItemStatus(rec)) {
@@ -1021,13 +1026,13 @@ export class AttendanceComponent implements OnInit {
   // Daily Mode State
   selectedDate = signal<string>(this.formatDate(new Date()));
   dailySearchTerm = '';
-  items = signal<any[]>([]);
+  items = signal<AttendanceRecord[]>([]);
   totalCount = signal(0);
   page = signal(1);
   pageSize = 100; // Show all daily employee records at once for great daily snapshot
   loading = signal(false);
 
-  filters = { empId: '', from: '', to: '', status: '' };
+  filters: { empId: string; from: string; to: string; status: AttendanceStatus | '' } = { empId: '', from: '', to: '', status: '' };
   stats = signal<AttendanceSummary>({ present: 0, late: 0, absent: 0, onLeave: 0 });
 
   // Filtered daily items based on search input
@@ -1054,12 +1059,12 @@ export class AttendanceComponent implements OnInit {
   drillEmployeeId: number | undefined = undefined;
   drillMonth = new Date().getMonth() + 1;
   drillYear = new Date().getFullYear();
-  employeeRecords = signal<any[]>([]);
+  employeeRecords = signal<EmployeeAttendanceRecord[]>([]);
   tardinessSummary = signal<TardinessSummary | null>(null);
   employeeLoading = signal<boolean>(false);
 
   // Dropdown master lists
-  employees = signal<any[]>([]);
+  employees = signal<Employee[]>([]);
   departments = signal<Department[]>([]);
 
   // Sheet Upload & Template Signals
@@ -1098,9 +1103,7 @@ export class AttendanceComponent implements OnInit {
   loadEmployees() {
     if (this.authService.isHR()) {
       this.employeeService.getAll(1, 1000).subscribe({
-        next: (res: any) => {
-          this.employees.set(res.data?.items || []);
-        },
+        next: page => this.employees.set(page.items),
         error: () => {}
       });
     }
@@ -1109,9 +1112,7 @@ export class AttendanceComponent implements OnInit {
   loadDepartments() {
     if (this.authService.isHR()) {
       this.departmentService.getAll(1, 100).subscribe({
-        next: (res: any) => {
-          this.departments.set(res.data?.items || []);
-        },
+        next: page => this.departments.set(page.items),
         error: () => {}
       });
     }
@@ -1171,25 +1172,11 @@ export class AttendanceComponent implements OnInit {
       this.filters.to,
       this.filters.status
     ).subscribe({
-      next: (res: any) => {
-        const list = res.data?.items || (Array.isArray(res.data) ? res.data : (res.data?.items || res.items || []));
-        this.items.set(list);
-        this.totalCount.set((res.data?.totalCount || res.totalCount) || 0);
-
-        if (res.data?.summary) {
-          this.stats.set(res.data.summary);
-        } else {
-          let present = 0, late = 0, absent = 0, onLeave = 0;
-          for (const item of list) {
-            const resolved = this.resolveItemStatus(item);
-            if (resolved === 'onLeave') onLeave++;
-            else if (resolved === 'present') present++;
-            else if (resolved === 'late') late++;
-            else if (resolved === 'absent') absent++;
-          }
-          this.stats.set({ present, late, absent, onLeave });
-        }
-
+      next: page => {
+        this.items.set(page.items);
+        this.totalCount.set(page.totalCount);
+        // AttendancePaginatedResult always carries the summary for the whole filtered day.
+        this.stats.set(page.summary);
         this.loading.set(false);
       },
       error: () => {
@@ -1221,13 +1208,13 @@ export class AttendanceComponent implements OnInit {
       this.matrixDeptId,
       this.isPayrollCycle()
     ).subscribe({
-      next: (res) => {
-        this.matrixData.set(res.data || null);
+      next: matrix => {
+        this.matrixData.set(matrix);
         this.matrixLoading.set(false);
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.matrixLoading.set(false);
-        this.toast.show(err.error?.message || 'Failed to load monthly matrix', 'error');
+        this.toast.show(serverMessage(err) || 'Failed to load monthly matrix', 'error');
       }
     });
   }
@@ -1254,9 +1241,8 @@ export class AttendanceComponent implements OnInit {
 
     // 1. Fetch employee daily records
     this.attendanceSvc.getByEmployee(this.drillEmployeeId, startDate, endDate, 1, 31).subscribe({
-      next: (res: any) => {
-        const list = res.data?.items || (Array.isArray(res.data) ? res.data : []);
-        this.employeeRecords.set(list);
+      next: page => {
+        this.employeeRecords.set(page.items);
         this.employeeLoading.set(false);
       },
       error: () => {
@@ -1266,9 +1252,7 @@ export class AttendanceComponent implements OnInit {
 
     // 2. Fetch employee tardiness breakdown
     this.attendanceSvc.getTardiness(this.drillEmployeeId, y, m).subscribe({
-      next: (res) => {
-        this.tardinessSummary.set(res.data || null);
-      },
+      next: summary => this.tardinessSummary.set(summary),
       error: () => {
         this.tardinessSummary.set(null);
       }
@@ -1277,23 +1261,23 @@ export class AttendanceComponent implements OnInit {
 
   // ─── Shared Utilities ────────────────────────────────────────────────────
 
-  resolveItemStatus(item: any): 'present' | 'late' | 'absent' | 'onLeave' | 'weekend' {
+  resolveItemStatus(item: StatusSource): ResolvedStatus {
     const note = (item.note || '').toLowerCase();
-    const s = String(item.status ?? '').toLowerCase();
+    const s = item.status.toLowerCase();
 
     if (note.includes('عطلة') || note.includes('weekend') || note.includes('جمعة') || note.includes('friday') || note.includes('سبت') || note.includes('saturday')) {
       return 'weekend';
     }
-    if (s.includes('leave') || s === '4' || note.includes('إجازة') || note.includes('أجازة') || note.includes('اجازة') || note.includes('leave')) {
+    if (s.includes('leave') || note.includes('إجازة') || note.includes('أجازة') || note.includes('اجازة') || note.includes('leave')) {
       return 'onLeave';
     }
-    if (s.includes('late') || s === '2' || (item.lateMinutes && item.lateMinutes > 0)) {
+    if (s.includes('late') || (item.lateMinutes && item.lateMinutes > 0)) {
       return 'late';
     }
-    if (s.includes('present') || s === '0' || item.clockIn) {
+    if (s.includes('present') || item.clockIn) {
       return 'present';
     }
-    if (s.includes('absent') || s === '1') {
+    if (s.includes('absent')) {
       return 'absent';
     }
     return 'absent';
@@ -1342,8 +1326,8 @@ export class AttendanceComponent implements OnInit {
     }
   }
 
-  onFileSelected(event: any) {
-    const file = event.target.files?.[0];
+  onFileSelected(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
     if (file) {
       this.selectedFile.set(file);
       this.uploadResult.set(null);
@@ -1384,10 +1368,10 @@ export class AttendanceComponent implements OnInit {
 
     this.uploading.set(true);
     this.attendanceSvc.uploadAttendanceSheet(file).subscribe({
-      next: (res) => {
+      next: result => {
         this.uploading.set(false);
-        if (res.data) {
-          this.uploadResult.set(res.data);
+        {
+          this.uploadResult.set(result);
           this.toast.show(this.ts.t().attendance.uploadSuccess, 'success');
           // Refresh data in current tab
           if (this.activeTab() === 'daily') {
@@ -1397,9 +1381,9 @@ export class AttendanceComponent implements OnInit {
           }
         }
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.uploading.set(false);
-        const errorMsg = err.error?.message || err.message || this.ts.t().attendance.sheetProcessFailed;
+        const errorMsg = serverMessage(err) || this.ts.t().attendance.sheetProcessFailed;
         this.toast.show(errorMsg, 'error');
       }
     });

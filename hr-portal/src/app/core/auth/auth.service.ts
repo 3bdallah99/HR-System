@@ -1,8 +1,10 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { ApiResponse } from '../util/models';
+import { ApiResponse, ChangePasswordDto, LoginDto } from '../models';
+import { unwrap } from '../http/api-response';
 
 import { environment } from '../../../environments/environment';
 
@@ -26,23 +28,23 @@ export class AuthService {
   isAuthenticated = computed(() => !!this.currentUser());
   isHR = computed(() => this.currentUser()?.role === 'HR');
 
-  login(email: string, password: string) {
-    return this.http.post<ApiResponse<string>>(`${environment.apiUrl}/auth/login`, { email, password }).pipe(
-      tap(res => {
-        if (res.success && res.data) {
-          localStorage.setItem(this.TOKEN_KEY, res.data);
-          const session = this.decodeToken(res.data);
-          this.currentUser.set(session);
-        }
+  /** Stores the JWT and the decoded session; emits the token. */
+  login(email: string, password: string): Observable<string> {
+    const body: LoginDto = { email, password };
+    return this.http.post<ApiResponse<string>>(`${environment.apiUrl}/auth/login`, body).pipe(
+      unwrap(),
+      tap(token => {
+        localStorage.setItem(this.TOKEN_KEY, token);
+        this.currentUser.set(this.decodeToken(token));
       })
     );
   }
 
-  changePassword(currentPassword: string, newPassword: string) {
-    return this.http.post<ApiResponse<string>>(`${environment.apiUrl}/auth/change-password`, {
-      currentPassword,
-      newPassword
-    });
+  changePassword(currentPassword: string, newPassword: string): Observable<string> {
+    const body: ChangePasswordDto = { currentPassword, newPassword };
+    return this.http
+      .post<ApiResponse<string>>(`${environment.apiUrl}/auth/change-password`, body)
+      .pipe(unwrap());
   }
 
   logout() {

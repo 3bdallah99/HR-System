@@ -5,10 +5,11 @@ import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PayrollService } from '../../core/services/payroll.service';
 
+import { BlurOnWheelDirective } from '../../shared/directives/blur-on-wheel.directive';
 @Component({
   selector: 'app-payroll-run',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [BlurOnWheelDirective, CommonModule, FormsModule],
   template: `
     <div class="payroll-run-page" [dir]="isRtl() ? 'rtl' : 'ltr'">
       <div class="hr-page-header">
@@ -33,7 +34,7 @@ import { PayrollService } from '../../core/services/payroll.service';
           </div>
           <div class="col-12 col-md-4">
             <label class="form-label fw-semibold text-secondary small">{{ t().payroll.year }}</label>
-            <input type="number" class="form-control" [ngModel]="year()" (ngModelChange)="year.set(+$event)" (wheel)="$any($event.target).blur()" style="height: 42px;">
+            <input type="number" class="form-control" [ngModel]="year()" (ngModelChange)="year.set(+$event)" blurOnWheel style="height: 42px;">
           </div>
           <div class="col-12 col-md-3">
             <button class="btn btn-primary w-100 d-flex align-items-center justify-content-center text-nowrap gap-2"
@@ -98,7 +99,7 @@ export class PayrollRunComponent {
 
   runPayroll() {
     this.isRunning.set(true);
-    this.payrollService.runPayroll(this.month(), this.year()).subscribe({
+    this.payrollService.run({ month: this.month(), year: this.year() }).subscribe({
       next: () => {
         this.isRunning.set(false);
         this.toast.show(this.t().payroll.runSuccess, 'success');

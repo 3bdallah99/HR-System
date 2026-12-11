@@ -15,10 +15,11 @@ import {
   LeaveBalance,
   TardinessSummary,
   AttendanceRecord
-} from '../../core/util/models';
+} from '../../core/models';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { CurrencyService } from '../../core/services/currency.service';
+import { ApiError } from '../../core/http/api-response';
 
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { StatusBadgeComponent } from '../../shared/ui/status-badge.component';
@@ -592,41 +593,27 @@ export class DashboardComponent implements OnInit {
 
     // 1. Employees count
     this.employeeService.getAll(1, 1).subscribe({
-      next: res => {
-        if (res.success && res.data) {
-          this.totalEmployees.set(res.data.totalCount);
-        }
-      }
+      next: page => this.totalEmployees.set(page.totalCount)
     });
 
     // 2. Departments count
     this.departmentService.getAll(1, 1).subscribe({
-      next: res => {
-        if (res.success && res.data) {
-          this.totalDepartments.set(res.data.totalCount);
-        }
-      }
+      next: page => this.totalDepartments.set(page.totalCount)
     });
 
     // 3. Pending leave requests
     this.leaveService.getAll('Pending', undefined, 1, 10).subscribe({
-      next: res => {
+      next: page => {
         this.isLoadingHR.set(false);
-        if (res.success && res.data) {
-          this.pendingLeaves.set(res.data.items);
-          this.pendingLeavesCount.set(res.data.totalCount);
-        }
+        this.pendingLeaves.set(page.items);
+        this.pendingLeavesCount.set(page.totalCount);
       },
       error: () => this.isLoadingHR.set(false)
     });
 
     // 4. Current month payroll snapshot
     this.payrollService.getByMonth(this.currentMonth, this.currentYear).subscribe({
-      next: res => {
-        if (res.success && res.data) {
-          this.monthlyDisbursed.set(res.data.totalNetPay);
-        }
-      }
+      next: summary => this.monthlyDisbursed.set(summary.totalNetPay)
     });
   }
 
@@ -644,29 +631,19 @@ export class DashboardComponent implements OnInit {
 
     // 1. Tardiness for current month
     this.attendanceService.getTardiness(empId, this.currentYear, this.currentMonth).subscribe({
-      next: res => {
-        if (res.success && res.data) {
-          this.tardinessSummary.set(res.data);
-        }
-      }
+      next: summary => this.tardinessSummary.set(summary)
     });
 
     // 2. Leave balances
     this.leaveService.getBalances(empId, this.currentYear).subscribe({
-      next: res => {
-        if (res.success && res.data) {
-          this.leaveBalances.set(res.data);
-        }
-      }
+      next: balances => this.leaveBalances.set(balances)
     });
 
     // 3. My recent requests
     this.leaveService.getByEmployee(empId, undefined, this.currentYear, 1, 5).subscribe({
-      next: res => {
+      next: page => {
         this.isLoadingEmployee.set(false);
-        if (res.success && res.data) {
-          this.myRecentLeaves.set(res.data.items);
-        }
+        this.myRecentLeaves.set(page.items);
       },
       error: () => this.isLoadingEmployee.set(false)
     });
@@ -674,14 +651,14 @@ export class DashboardComponent implements OnInit {
 
   quickApprove(leaveId: number) {
     this.leaveService.approve(leaveId).subscribe({
-      next: res => {
-        if (res.success) {
-          const msg = this.ts.t().dashboard.leaveApprovedSuccess;
-          this.toastService.success(msg);
-          this.loadHRDashboard();
-        } else {
-          const msg = res.message || this.ts.t().dashboard.approvalFailed;
-          this.toastService.error(msg);
+      next: () => {
+        this.toastService.success(this.ts.t().dashboard.leaveApprovedSuccess);
+        this.loadHRDashboard();
+      },
+      error: (err: unknown) => {
+        // HTTP errors were already toasted by the interceptor; only `success: false` needs one here.
+        if (err instanceof ApiError) {
+          this.toastService.error(err.message || this.ts.t().dashboard.approvalFailed);
         }
       }
     });

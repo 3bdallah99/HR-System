@@ -131,7 +131,7 @@ export class ToastContainerComponent {
     }
   }
 
-  removeToast(id: any) {
+  removeToast(id: number) {
     // Note: The actual removal with fade out is ideally handled by the service,
     // but here we trigger the service remove immediately.
     this.toastService.remove(id);

@@ -1,6 +1,7 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
 import { LeaveService } from '../../core/services/leave.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -10,6 +11,17 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { StatusBadgeComponent } from '../../shared/ui/status-badge.component';
 import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import { LeaveTypePipe } from '../../shared/pipes/leave-type.pipe';
+import { EmployeeLeaveRequest, LeaveRequest, LeaveStatus, LeaveType, PaginatedResult, SubmitLeaveDto } from '../../core/models';
+import { serverMessage } from '../../core/http/api-response';
+
+/**
+ * One row of the list. HR sees LeaveRequest (with employee/department names);
+ * an employee sees EmployeeLeaveRequest, which has no names.
+ */
+export type LeaveRow = Omit<LeaveRequest, 'employeeName' | 'departmentName'> & {
+  employeeName?: string;
+  departmentName?: string;
+};
 @Component({
   selector: 'app-leave-list',
   standalone: true,
@@ -275,10 +287,10 @@ import { LeaveTypePipe } from '../../shared/pipes/leave-type.pipe';
       }
 
       <!-- LEAVE DETAILS POPUP MODAL -->
-      @if (selectedLeave()) {
+      @if (selectedLeave(); as leave) {
         <div class="modal-backdrop-custom" (click)="closeLeaveDetails()">
           <div class="employee-detail-modal shadow-2xl rounded-4 overflow-hidden" (click)="$event.stopPropagation()">
-            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="getLeaveGradient(selectedLeave().status)">
+            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="getLeaveGradient(leave.status)">
               <button class="btn-close-modal rounded-circle" (click)="closeLeaveDetails()">
                 <i class="fas fa-times"></i>
               </button>
@@ -287,9 +299,9 @@ import { LeaveTypePipe } from '../../shared/pipes/leave-type.pipe';
                   <i class="fas fa-plane-departure fa-lg"></i>
                 </div>
                 <div>
-                  <h3 class="fw-bold mb-1">{{ selectedLeave().employeeName || ts.t().leaves.leaveRequest }}</h3>
+                  <h3 class="fw-bold mb-1">{{ leave.employeeName || ts.t().leaves.leaveRequest }}</h3>
                   <span class="badge bg-surface text-strong rounded-pill px-3 py-1 shadow-sm">
-                    {{ selectedLeave().leaveType | leaveType }} • {{ selectedLeave().totalDays || 1 }} {{ ts.t().leaves.day }}
+                    {{ leave.leaveType | leaveType }} • {{ leave.totalDays || 1 }} {{ ts.t().leaves.day }}
                   </span>
                 </div>
               </div>
@@ -304,39 +316,39 @@ import { LeaveTypePipe } from '../../shared/pipes/leave-type.pipe';
                 <div class="col-md-6">
                   <div class="info-box p-3 rounded-3 bg-surface border">
                     <small class="text-muted d-block">{{ ts.t().leaves.startDate }}</small>
-                    <span class="fw-bold fs-6">{{ selectedLeave().startDate | appDate:'fullDate' }}</span>
+                    <span class="fw-bold fs-6">{{ leave.startDate | appDate:'fullDate' }}</span>
                   </div>
                 </div>
 
                 <div class="col-md-6">
                   <div class="info-box p-3 rounded-3 bg-surface border">
                     <small class="text-muted d-block">{{ ts.t().leaves.endDate }}</small>
-                    <span class="fw-bold fs-6">{{ selectedLeave().endDate | appDate:'fullDate' }}</span>
+                    <span class="fw-bold fs-6">{{ leave.endDate | appDate:'fullDate' }}</span>
                   </div>
                 </div>
 
                 <div class="col-12">
                   <div class="info-box p-3 rounded-3 bg-surface border">
                     <small class="text-muted d-block">{{ ts.t().leaves.reasonNotes }}</small>
-                    <p class="mb-0 fw-medium text-strong mt-1">{{ selectedLeave().reason || ts.t().common.notes }}</p>
+                    <p class="mb-0 fw-medium text-strong mt-1">{{ leave.reason || ts.t().common.notes }}</p>
                   </div>
                 </div>
 
                 <div class="col-12">
                   <div class="info-box p-3 rounded-3 bg-surface border d-flex justify-content-between align-items-center">
                     <small class="text-muted">{{ ts.t().leaves.currentStatus }}</small>
-                    <app-status-badge [status]="selectedLeave().status" size="lg" [showIcon]="true" />
+                    <app-status-badge [status]="leave.status" size="lg" [showIcon]="true" />
                   </div>
                 </div>
               </div>
 
               <!-- HR Actions -->
-              @if (selectedLeave().status === 'Pending' && authService.isHR()) {
+              @if (leave.status === 'Pending' && authService.isHR()) {
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-                  <button class="btn btn-danger rounded-pill px-4" (click)="reject(selectedLeave().id); closeLeaveDetails()">
+                  <button class="btn btn-danger rounded-pill px-4" (click)="reject(leave.id); closeLeaveDetails()">
                     <i class="fas fa-times me-1"></i> {{ ts.t().leaves.reject }}
                   </button>
-                  <button class="btn btn-success rounded-pill px-5" (click)="approve(selectedLeave().id); closeLeaveDetails()">
+                  <button class="btn btn-success rounded-pill px-5" (click)="approve(leave.id); closeLeaveDetails()">
                     <i class="fas fa-check me-1"></i> {{ ts.t().leaves.approve }}
                   </button>
                 </div>
@@ -438,18 +450,18 @@ export class LeaveListComponent implements OnInit {
   authService = inject(AuthService);
   fb = inject(FormBuilder);
 
-  items = signal<any[]>([]);
+  items = signal<LeaveRow[]>([]);
   loading = signal(false);
   submitting = signal(false);
   showForm = signal(false);
   searchTerm = signal('');
-  statusFilter = signal('');
+  statusFilter = signal<LeaveStatus | ''>('');
 
   viewMode = signal<'cards' | 'table'>('table');
-  selectedLeave = signal<any | null>(null);
+  selectedLeave = signal<LeaveRow | null>(null);
 
-  form: FormGroup = this.fb.group({
-    leaveType: ['Vacation', Validators.required],
+  form = this.fb.nonNullable.group({
+    leaveType: this.fb.nonNullable.control<LeaveType>('Vacation', Validators.required),
     startDate: ['', Validators.required],
     endDate: ['', Validators.required],
     reason: ['']
@@ -480,14 +492,13 @@ export class LeaveListComponent implements OnInit {
     this.loading.set(true);
     const empId = this.authService.isHR() ? undefined : this.authService.getEmployeeId();
     
-    const req = (empId && !this.authService.isHR())
+    const req: Observable<PaginatedResult<LeaveRequest | EmployeeLeaveRequest>> = (empId && !this.authService.isHR())
       ? this.leaveSvc.getByEmployee(empId)
       : this.leaveSvc.getAll();
 
-    (req as any).subscribe({
-      next: (res: any) => {
-        const raw = res.data?.items || (Array.isArray(res.data) ? res.data : (res.items || []));
-        this.items.set(raw);
+    req.subscribe({
+      next: page => {
+        this.items.set(page.items);
         this.loading.set(false);
       },
       error: () => {
@@ -502,10 +513,10 @@ export class LeaveListComponent implements OnInit {
   }
 
   onStatusFilter(event: Event) {
-    this.statusFilter.set((event.target as HTMLSelectElement).value);
+    this.statusFilter.set((event.target as HTMLSelectElement).value as LeaveStatus | '');
   }
 
-  viewLeaveDetails(item: any) {
+  viewLeaveDetails(item: LeaveRow) {
     this.selectedLeave.set(item);
   }
 
@@ -545,7 +556,7 @@ export class LeaveListComponent implements OnInit {
 
   reject(id: number) {
     const note = prompt(this.ts.t().leaves.rejectionReasonOptional);
-    this.leaveSvc.reject(id, note || undefined).subscribe({
+    this.leaveSvc.reject(id, note || null).subscribe({
       next: () => {
         this.toast.show(this.ts.t().leaves.leaveRequestRejected, 'warning');
         this.loadData();
@@ -565,9 +576,13 @@ export class LeaveListComponent implements OnInit {
     }
     this.submitting.set(true);
 
-    const payload = {
-      ...this.form.value,
-      employeeId: empId
+    const value = this.form.getRawValue();
+    const payload: SubmitLeaveDto = {
+      employeeId: empId,
+      leaveType: value.leaveType,
+      startDate: value.startDate,
+      endDate: value.endDate,
+      reason: value.reason
     };
 
     this.leaveSvc.submit(payload).subscribe({
@@ -577,8 +592,8 @@ export class LeaveListComponent implements OnInit {
         this.closeForm();
         this.loadData();
       },
-      error: (err: any) => {
-        this.toast.show(err?.error?.message || (this.ts.t().leaves.failedToSubmitRequest), 'error');
+      error: (err: unknown) => {
+        this.toast.show(serverMessage(err) || (this.ts.t().leaves.failedToSubmitRequest), 'error');
         this.submitting.set(false);
       }
     });
