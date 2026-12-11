@@ -316,6 +316,7 @@ export const ar = {
     noRecords: 'لا توجد سجلات',
     filter: 'تصفية',
     attendanceTimesheets: 'سجلات الحضور والانصراف',
+    myAttendanceSubtitle: 'حضورك ودقائق التأخير والغياب خلال الشهر',
     manageLiveDailyAttendance: 'إدارة الموقف اليومي المباشر والشيت الشهري الشامل لكافة الموظفين',
     uploadSheet2: 'رفع كشف الحضور',
     dailySnapshot: 'الموقف اليومي المباشر',

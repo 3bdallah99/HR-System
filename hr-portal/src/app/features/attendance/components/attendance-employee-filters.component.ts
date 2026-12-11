@@ -16,6 +16,8 @@ export class AttendanceEmployeeFiltersComponent {
   ts = inject(TranslationService);
   readonly months = MONTHS;
   employees = input.required<Employee[]>();
+  /** False for an employee viewing their own timesheet: no picker, wider month/year. */
+  showEmployeePicker = input(true);
   employeeId = model.required<number | undefined>();
   /** Bound to native selects, so these may come back as strings; the parent converts. */
   month = model.required<number | string>();

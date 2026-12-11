@@ -53,9 +53,13 @@
                 }
               </td>
               <td>
-                <!-- CONTRACT MISMATCH: GetAttendanceByEmployeeDto has no lateMinutes,
-                     so this column can only show "-" until the backend adds it. -->
-                <span class="text-muted">-</span>
+                @if (rec.lateMinutes > 0) {
+                  <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill">
+                    <i class="fas fa-clock me-1"></i>{{ rec.lateMinutes }} {{ ts.t().attendance.min }}
+                  </span>
+                } @else {
+                  <span class="text-muted">-</span>
+                }
               </td>
               <td>
                 <app-attendance-status-badge [status]="resolveItemStatus(rec)" weekendAsAbsent />

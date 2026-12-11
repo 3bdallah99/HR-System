@@ -316,6 +316,7 @@ export const en = {
     noRecords: 'No records',
     filter: 'Filter',
     attendanceTimesheets: 'Attendance & Timesheets',
+    myAttendanceSubtitle: 'Your attendance, late minutes and absences for the month',
     manageLiveDailyAttendance: 'Manage live daily attendance and comprehensive monthly timesheets',
     uploadSheet2: 'Upload Sheet',
     dailySnapshot: 'Daily Snapshot',

@@ -117,6 +117,14 @@ export class AttendanceComponent implements OnInit {
   uploadResult = signal<UploadAttendanceSheetResult | null>(null);
 
   ngOnInit() {
+    if (!this.authService.isHR()) {
+      // An employee only has their own monthly timesheet; the daily snapshot and the
+      // matrix are HR views (the matrix API is HR-only).
+      this.drillEmployeeId.set(this.authService.getEmployeeId() ?? undefined);
+      this.activeTab.set('employee');
+      this.loadEmployeeTimesheet();
+      return;
+    }
     this.loadEmployees();
     this.loadDepartments();
     this.loadData(1);

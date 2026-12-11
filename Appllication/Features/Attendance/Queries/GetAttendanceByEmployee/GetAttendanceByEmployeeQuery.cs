@@ -18,5 +18,6 @@ namespace Appllication.Features.Attendance.Queries.GetAttendanceByEmployee
         string Status,
         DateTime? ClockIn,
         DateTime? ClockOut,
+        int LateMinutes,
         string? Note);
 }

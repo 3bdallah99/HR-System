@@ -7,7 +7,7 @@
         <span>{{ ts.t().attendance.attendanceTimesheets }}</span>
       </h2>
       <p class="header-subtitle">
-        {{ ts.t().attendance.manageLiveDailyAttendance }}
+        {{ authService.isHR() ? ts.t().attendance.manageLiveDailyAttendance : ts.t().attendance.myAttendanceSubtitle }}
       </p>
     </div>
     @if (authService.isHR()) {
@@ -41,7 +41,8 @@
     }
   </div>
 
-  <!-- Segmented View Tabs -->
+  <!-- Segmented View Tabs (HR only; an employee sees just their timesheet) -->
+  @if (authService.isHR()) {
   <div class="view-tabs-bar mb-4">
     <div class="nav nav-pills d-inline-flex p-1 bg-muted rounded-pill border shadow-sm">
       <button class="nav-link rounded-pill px-4 py-2 d-flex align-items-center gap-2"
@@ -64,6 +65,7 @@
       </button>
     </div>
   </div>
+  }
 
   @if (activeTab() === 'daily') {
     <app-attendance-day-navigator
@@ -106,6 +108,7 @@
   @if (activeTab() === 'employee') {
     <app-attendance-employee-filters
       [employees]="employees()"
+      [showEmployeePicker]="authService.isHR()"
       [(employeeId)]="drillEmployeeId"
       [(month)]="drillMonth"
       [(year)]="drillYear"

@@ -1,6 +1,7 @@
 <!-- Employee Select & Month Filter Bar -->
 <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-surface">
   <div class="row g-3 align-items-end">
+    @if (showEmployeePicker()) {
     <div class="col-md-5">
       <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.selectEmployee }}</label>
       <select class="form-select" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event); changed.emit()">
@@ -12,8 +13,9 @@
         }
       </select>
     </div>
+    }
 
-    <div class="col-md-3">
+    <div [class]="showEmployeePicker() ? 'col-md-3' : 'col-md-5'">
       <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.month }}</label>
       <select class="form-select" [ngModel]="month()" (ngModelChange)="month.set($event); changed.emit()">
         @for (m of months; track m.value) {
@@ -22,7 +24,7 @@
       </select>
     </div>
 
-    <div class="col-md-2">
+    <div [class]="showEmployeePicker() ? 'col-md-2' : 'col-md-4'">
       <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.year }}</label>
       <select class="form-select" [ngModel]="year()" (ngModelChange)="year.set($event); changed.emit()">
         <option [value]="2025">2025</option>

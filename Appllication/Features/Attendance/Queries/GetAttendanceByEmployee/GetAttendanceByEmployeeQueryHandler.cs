@@ -51,6 +51,7 @@ namespace Appllication.Features.Attendance.Queries.GetAttendanceByEmployee
                     ar.Status.ToString(),
                     ar.ClockIn,
                     ar.ClockOut,
+                    ar.LateMinutes,
                     ar.Note))
                 .ToListAsync(cancellationToken);
 

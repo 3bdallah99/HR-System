@@ -45,6 +45,7 @@ export interface EmployeeAttendanceRecord {
   status: AttendanceStatus;
   clockIn: IsoDateTime | null;
   clockOut: IsoDateTime | null;
+  lateMinutes: number;
   note: string | null;
 }
 
