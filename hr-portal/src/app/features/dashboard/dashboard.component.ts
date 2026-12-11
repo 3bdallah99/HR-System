@@ -72,6 +72,8 @@ export class DashboardComponent implements OnInit {
     return this.ts.t().common.employee;
   });
   userName = computed(() => {
+    const fullName = this.authService.currentUser()?.fullName;
+    if (fullName) return fullName;
     const email = this.authService.currentUser()?.email;
     if (!email) return this.ts.t().common.user;
     const raw = email.split('@')[0];

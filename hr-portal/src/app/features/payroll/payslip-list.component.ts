@@ -138,7 +138,8 @@ export class PayslipListComponent implements OnInit {
         next: page => {
           this.loading.set(false);
           // PayrollSlip carries no employee fields; label the rows with the signed-in user.
-          const employeeName = this.authService.currentUser()?.email?.split('@')?.[0] || `Employee #${empId}`;
+          const user = this.authService.currentUser();
+          const employeeName = user?.fullName || user?.email?.split('@')?.[0] || `Employee #${empId}`;
           const listWithMeta: PayslipRow[] = page.items.map((item: PayrollSlip) => ({
             ...item,
             employeeId: empId,

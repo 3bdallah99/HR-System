@@ -252,12 +252,16 @@ export class LayoutComponent {
   }
 
   getUserInitials(): string {
+    const fullName = this.authService.currentUser()?.fullName;
+    if (fullName) return fullName.trim().charAt(0).toUpperCase();
     const email = this.authService.currentUser()?.email || '';
     if (!email) return 'U';
     return email.charAt(0).toUpperCase();
   }
 
   getUserDisplayName(): string {
+    const fullName = this.authService.currentUser()?.fullName;
+    if (fullName) return fullName;
     const email = this.authService.currentUser()?.email || '';
     if (!email) return this.ts.t().common.user;
     const raw = email.split('@')[0];

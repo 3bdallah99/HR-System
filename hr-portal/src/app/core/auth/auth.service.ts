@@ -13,6 +13,8 @@ export interface UserSession {
   email: string;
   role: 'HR' | 'Employee';
   employeeId?: number;
+  /** The linked employee's name (FullName claim); absent for HR accounts with no employee. */
+  fullName?: string;
 }
 
 @Injectable({
@@ -85,9 +87,11 @@ export class AuthService {
       }
 
       // Role claim can be 'role', 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role', etc.
-      const roleClaim = payload['role'] || 
-        payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || 
+      // A user with several roles gets an array; HR wins so the HR guard still passes.
+      const rawRole = payload['role'] ||
+        payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
         'Employee';
+      const roleClaim = Array.isArray(rawRole) ? (rawRole.includes('HR') ? 'HR' : rawRole[0]) : rawRole;
 
       // NameIdentifier / sub
       const userId = payload['sub'] || 
@@ -107,7 +111,8 @@ export class AuthService {
         userId,
         email,
         role: roleClaim as 'HR' | 'Employee',
-        employeeId: isNaN(employeeId as number) ? undefined : employeeId
+        employeeId: isNaN(employeeId as number) ? undefined : employeeId,
+        fullName: payload['FullName'] || undefined
       };
     } catch {
       return null;
