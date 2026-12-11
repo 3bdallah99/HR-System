@@ -105,6 +105,7 @@ export const en = {
     passwordIsRequired: 'Password is required.',
     signInToPortal: 'Sign In to Portal',
     welcomeBackSignedIn: 'Welcome back! Signed in successfully',
+    tooManyAttempts: 'Too many sign-in attempts. Wait a minute and try again.',
     loginFailedPleaseVerify: 'Login failed. Please verify credentials.',
     invalidEmailOrPassword: 'Invalid email or password.'
   },

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal, effect } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -459,9 +460,16 @@ export class LoginComponent {
       },
       error: (err: unknown) => {
         this.isLoading.set(false);
+        const t = this.ts.t();
+        // Only a 4xx answer from the API means the credentials were rejected.
+        if (err instanceof HttpErrorResponse) {
+          if (err.status === 0) { this.errorMessage.set(t.errors.network); return; }
+          if (err.status === 429) { this.errorMessage.set(t.auth.tooManyAttempts); return; }
+          if (err.status >= 500) { this.errorMessage.set(t.errors.server); return; }
+        }
         const fallback = err instanceof ApiError
-          ? this.ts.t().auth.loginFailedPleaseVerify
-          : this.ts.t().auth.invalidEmailOrPassword;
+          ? t.auth.loginFailedPleaseVerify
+          : t.auth.invalidEmailOrPassword;
         this.errorMessage.set(serverMessage(err) || fallback);
       }
     });

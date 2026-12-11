@@ -105,6 +105,7 @@ export const ar = {
     passwordIsRequired: 'كلمة المرور مطلوبة',
     signInToPortal: 'تسجيل الدخول للنظام',
     welcomeBackSignedIn: 'تم تسجيل الدخول بنجاح',
+    tooManyAttempts: 'محاولات دخول كثيرة. انتظر دقيقة وحاول مرة أخرى.',
     loginFailedPleaseVerify: 'فشل تسجيل الدخول. يرجى التحقق من البيانات.',
     invalidEmailOrPassword: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
   },
