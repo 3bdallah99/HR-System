@@ -91,8 +91,15 @@ export interface PayrollSummaryItem {
   basicSalary: number;
   grossPay: number;
   overtimePay: number;
+  housingAllowance: number;
+  transportationAllowance: number;
+  mealAllowance: number;
+  otherAllowances: number;
   absenceDeduction: number;
   tardinessDeduction: number;
+  socialInsurance: number;
+  taxAmount: number;
+  otherDeductions: number;
   totalDeductions: number;
   netPay: number;
   daysPresent: number;

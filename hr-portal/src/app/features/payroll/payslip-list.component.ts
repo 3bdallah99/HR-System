@@ -18,8 +18,9 @@ import { PayslipDetailModalComponent } from './components/payslip-detail-modal.c
 export type PayslipRow = Pick<
   PayrollSummaryItem,
   | 'id' | 'employeeId' | 'employeeName' | 'basicSalary' | 'grossPay' | 'overtimePay'
-  | 'absenceDeduction' | 'tardinessDeduction' | 'totalDeductions' | 'netPay'
-  | 'daysPresent' | 'daysAbsent' | 'paymentDate'
+  | 'housingAllowance' | 'transportationAllowance' | 'mealAllowance' | 'otherAllowances'
+  | 'absenceDeduction' | 'tardinessDeduction' | 'socialInsurance' | 'taxAmount' | 'otherDeductions'
+  | 'totalDeductions' | 'netPay' | 'daysPresent' | 'daysAbsent' | 'paymentDate'
 > & { departmentName?: string; positionTitle?: string; month?: number };
 
 /** The KPI cards above the table. */

@@ -455,6 +455,7 @@ export const en = {
     loadFailed: 'Failed to load leave balances'
   },
   payroll: {
+    issuedOn: 'Issued',
     myPayslipsSubtitle: 'Your monthly payslips and their details',
     noPayslipYet: 'Your payslip for this month is not ready yet.',
     month: 'Month',
