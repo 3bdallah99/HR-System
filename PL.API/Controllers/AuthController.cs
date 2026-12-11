@@ -1,5 +1,6 @@
 using Appllication.Features.Auth.Commands.ChangePassword;
 using Appllication.Features.Auth.Commands.Login;
+using Microsoft.AspNetCore.RateLimiting;
 using Appllication.Features.Auth.Commands.Register;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -21,6 +22,7 @@ namespace PL.API.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting(Program.LoginRateLimitPolicy)]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
             var command = new LoginCommand(dto.Email, dto.Password);

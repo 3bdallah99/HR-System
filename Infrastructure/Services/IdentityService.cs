@@ -1,5 +1,6 @@
 using Appllication.Common.Exceptions;
 using Appllication.Common.Interfaces;
+using Infrastructure.Data;
 using Infrastructure.Data.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -15,15 +16,18 @@ namespace Infrastructure.Services
         private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
         private readonly ITokenService _tokenService;
+        private readonly HRDbContext _dbContext;
 
         public IdentityService(
             UserManager<AppUser> userManager,
             SignInManager<AppUser> signInManager,
-            ITokenService tokenService)
+            ITokenService tokenService,
+            HRDbContext dbContext)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _tokenService = tokenService;
+            _dbContext = dbContext;
         }
 
         public async Task<string> LoginAsync(string email, string password)
@@ -34,10 +38,28 @@ namespace Infrastructure.Services
                 throw new BadRequestException("Invalid Email or Password");
             }
 
-            var result = await _signInManager.CheckPasswordSignInAsync(user, password, false);
+            // Failed attempts count toward lockout (see Identity Lockout options in Program.cs).
+            var result = await _signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+            if (result.IsLockedOut)
+            {
+                throw new BadRequestException("Too many failed attempts. Try again later.");
+            }
             if (!result.Succeeded)
             {
                 throw new BadRequestException("Invalid Email or Password");
+            }
+
+            // A deactivated employee keeps their account row but may not sign in.
+            if (user.EmployeeId.HasValue)
+            {
+                var isActive = await _dbContext.Employees
+                    .Where(e => e.Id == user.EmployeeId.Value)
+                    .Select(e => (bool?)e.IsActive)
+                    .FirstOrDefaultAsync();
+                if (isActive != true)
+                {
+                    throw new BadRequestException("This account is inactive. Contact HR.");
+                }
             }
 
             return await _tokenService.GenerateTokenAsync(user);

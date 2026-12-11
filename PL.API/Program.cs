@@ -21,6 +21,8 @@ namespace PL.API
 {
     public class Program
     {
+        public const string LoginRateLimitPolicy = "login";
+
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
@@ -30,6 +32,16 @@ namespace PL.API
             {
                 loggerConfiguration.ReadFrom.Configuration(context.Configuration);
             });
+
+            // Secrets come from appsettings.Production.json on the server and from user secrets in
+            // Development; the tracked appsettings files hold none. Stop early with a clear message.
+            var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new InvalidOperationException(
+                    "ConnectionStrings:DefaultConnection is not set. Use appsettings.Production.json on the server or `dotnet user-secrets` in Development.");
+            var jwtKey = builder.Configuration["JwtSettings:Key"];
+            if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+                throw new InvalidOperationException("JwtSettings:Key must be set and at least 32 bytes long.");
 
             // Add services to the container.
 
@@ -49,9 +61,13 @@ namespace PL.API
             // Configure Rate Limiting
             builder.Services.AddRateLimiter(options =>
             {
+                // Runs after UseAuthentication, so signed-in users get their own bucket;
+                // anonymous requests are bucketed by client IP (the Host header is client-controlled).
                 options.GlobalLimiter = System.Threading.RateLimiting.PartitionedRateLimiter.Create<Microsoft.AspNetCore.Http.HttpContext, string>(context =>
                     System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-                        partitionKey: context.User.Identity?.Name ?? context.Request.Headers.Host.ToString(),
+                        partitionKey: context.User.Identity?.IsAuthenticated == true && context.User.Identity.Name is { } name
+                            ? "user:" + name
+                            : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
                         factory: partition => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
                         {
                             AutoReplenishment = true,
@@ -60,11 +76,23 @@ namespace PL.API
                             Window = TimeSpan.FromMinutes(1)
                         }));
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+                // Login: 10 attempts a minute per client IP, on top of account lockout.
+                options.AddPolicy(LoginRateLimitPolicy, context =>
+                    System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                        {
+                            AutoReplenishment = true,
+                            PermitLimit = 10,
+                            QueueLimit = 0,
+                            Window = TimeSpan.FromMinutes(1)
+                        }));
             });
             
             // Configure Entity Framework and SQL Server
             builder.Services.AddDbContext<HRDbContext>(options =>
-                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), sqlOptions =>
+                options.UseSqlServer(connectionString, sqlOptions =>
                 {
                     sqlOptions.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(30), errorNumbersToAdd: null);
                 }));
@@ -76,6 +104,10 @@ namespace PL.API
                 options.Password.RequireDigit = true;
                 options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
+
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddEntityFrameworkStores<HRDbContext>()
             .AddDefaultTokenProviders();
@@ -97,7 +129,7 @@ namespace PL.API
                     ValidateAudience = true,
                     ValidAudience = builder.Configuration["JwtSettings:Audience"],
                     ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:Key"]!))
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
                 };
             });
 
@@ -118,7 +150,7 @@ namespace PL.API
 
             // Configure Health Checks
             builder.Services.AddHealthChecks()
-                .AddSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")!, name: "SQL Server");
+                .AddSqlServer(connectionString, name: "SQL Server");
 
             // Register MediatR
             builder.Services.AddMediatR(cfg =>
@@ -182,39 +214,29 @@ namespace PL.API
                         await roleManager.CreateAsync(new IdentityRole(role));
                 }
                 
-                // Assign HR role to existing admin user (and create if not exists)
-                var hrUser = await userManager.FindByEmailAsync("hr@example.com");
-                if (hrUser == null)
+                // Create the first HR account only when Seed:AdminEmail and Seed:AdminPassword are set,
+                // and only if it does not exist yet. An existing account's password is never touched.
+                var adminEmail = builder.Configuration["Seed:AdminEmail"];
+                var adminPassword = builder.Configuration["Seed:AdminPassword"];
+                if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword)
+                    && await userManager.FindByEmailAsync(adminEmail) is null)
                 {
-                    hrUser = new AppUser
+                    var hrUser = new AppUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true };
+                    var result = await userManager.CreateAsync(hrUser, adminPassword);
+                    if (result.Succeeded)
                     {
-                        UserName = "hr@example.com",
-                        Email = "hr@example.com",
-                        EmailConfirmed = true
-                    };
-                    var result = await userManager.CreateAsync(hrUser, "Welcome@123");
-                    if (!result.Succeeded)
+                        await userManager.AddToRoleAsync(hrUser, "HR");
+                    }
+                    else
                     {
                         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-                        logger.LogError("Failed to create HR user: {Errors}", string.Join(", ", result.Errors.Select(e => e.Description)));
+                        logger.LogError("Failed to create the seed HR user: {Errors}", string.Join(", ", result.Errors.Select(e => e.Description)));
                     }
-                }
-                else
-                {
-                    var token = await userManager.GeneratePasswordResetTokenAsync(hrUser);
-                    await userManager.ResetPasswordAsync(hrUser, token, "Welcome@123");
-                }
-
-                if (!await userManager.IsInRoleAsync(hrUser, "HR"))
-                {
-                    await userManager.AddToRoleAsync(hrUser, "HR");
                 }
             }
 
             // Configure the HTTP request pipeline. //
             app.UseMiddleware<GlobalExceptionMiddleware>();
-            
-            app.UseRateLimiter();
 
             // Enable Swagger in all environments (Development & Production) for easy API testing
             app.UseSwagger();
@@ -235,6 +257,8 @@ namespace PL.API
             app.UseCors("AllowAll");
 
             app.UseAuthentication();
+            // After authentication so the limiter can tell users apart; static files above are not limited.
+            app.UseRateLimiter();
             app.UseAuthorization();
 
             app.MapHealthChecks("/health");

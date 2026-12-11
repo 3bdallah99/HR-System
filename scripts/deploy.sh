@@ -38,6 +38,7 @@ CONFIG_FILE="${DEPLOY_CONFIG:-$SCRIPT_DIR/deploy.env}"
 # Files that must never leave this machine.
 EXCLUDE_PATTERNS=(
   'appsettings.Development.json'
+  'appsettings.*.example.json'
   '*.pdb'
 )
 
@@ -229,6 +230,17 @@ if [[ -f "$CONFIG_FILE" ]]; then
 elif (( ! DRY_RUN )); then
   die "No config at ${CONFIG_FILE#"$ROOT_DIR"/}. Copy scripts/deploy.env.example to scripts/deploy.env and fill it in."
 fi
+
+# The server reads its connection string and JWT key from this git-ignored file.
+# Without it the deployed API would start with empty secrets and fail.
+PROD_SETTINGS="$ROOT_DIR/PL.API/appsettings.Production.json"
+[[ -f "$PROD_SETTINGS" ]] \
+  || die "Missing PL.API/appsettings.Production.json. Copy PL.API/appsettings.Production.example.json and fill it in."
+for setting in DefaultConnection Key; do
+  grep -Eq "\"$setting\"[[:space:]]*:[[:space:]]*\"[^\"]+\"" "$PROD_SETTINGS" \
+    || die "PL.API/appsettings.Production.json has no value for $setting."
+done
+ok "Production settings found"
 
 FTP_REMOTE_DIR="${FTP_REMOTE_DIR:-/wwwroot}"
 FTP_TLS="${FTP_TLS:-try}"

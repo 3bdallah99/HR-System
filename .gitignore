@@ -370,3 +370,9 @@ Logs/
 # Deploy: local credentials and state written by scripts/deploy.sh
 scripts/deploy.env
 .deploy/
+
+# Real settings stay on this machine; see PL.API/appsettings.Production.example.json
+PL.API/appsettings.Production.json
+# Build output and data exports that held secrets or employee names
+api-publish.zip
+sheet_analysis.json
