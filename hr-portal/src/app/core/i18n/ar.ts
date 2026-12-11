@@ -384,6 +384,7 @@ export const ar = {
     sheetProcessFailed: 'فشل معالجة كشف الحضور'
   },
   leaves: {
+    cancelRequestNote: 'يمكنك تقديم طلب جديد لاحقاً إذا احتجت.',
     myLeavesSubtitle: 'قدّم طلب إجازة وتابع حالة طلباتك',
     searchByReason: 'ابحث بالسبب...',
     cancelRequest: 'إلغاء',

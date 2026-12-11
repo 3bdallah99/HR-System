@@ -169,7 +169,12 @@ export class LeaveListComponent implements OnInit {
   async cancel(id: number) {
     const empId = this.authService.getEmployeeId();
     if (!empId) return;
-    if (!(await this.confirmDialog.confirm({ message: this.ts.t().leaves.confirmCancelRequest, danger: true }))) return;
+    if (!(await this.confirmDialog.confirm({
+      title: this.ts.t().leaves.confirmCancelRequest,
+      message: this.ts.t().leaves.cancelRequestNote,
+      confirmText: this.ts.t().leaves.cancelRequest,
+      cancelText: this.ts.t().common.close
+    }))) return;
     this.leaveSvc.cancel(id, empId).subscribe({
       next: () => {
         this.toast.show(this.ts.t().leaves.leaveRequestCancelled, 'success');
