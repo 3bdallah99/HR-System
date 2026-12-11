@@ -153,6 +153,20 @@ flock -n 9 || die "Another deploy is already running from this checkout."
 # inheriting the lock (the 9>&- on each build command) and from lingering.
 export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 UseSharedCompilation=false
 
+# run_quiet <command...>: send a noisy tool's output to the log file only, and
+# show its last lines on the terminal if it fails. --verbose shows everything.
+run_quiet() {
+  if (( VERBOSE )); then "$@" 9>&-; return; fi
+  local out="$WORK_DIR/cmd.out" code=0
+  "$@" >"$out" 2>&1 9>&- || code=$?
+  sed 's/\x1b\[[0-9;]*m//g' "$out" >>"$LOG_FILE"
+  if (( code )); then
+    printf '    %s%s failed; last lines of its output:%s\n' "$C_RED" "$1" "$C_RESET"
+    grep -v -E 'warning (CS|NU|MSB)[0-9]+' "$out" | tail -n 30 | sed 's/^/      /'
+  fi
+  return "$code"
+}
+
 # --------------------------------------------------------------------------- #
 # FTP helpers
 # --------------------------------------------------------------------------- #
@@ -256,7 +270,9 @@ fi
 ok "Deploying $GIT_BRANCH @ $GIT_COMMIT"
 [[ -n "${FTP_HOST:-}" ]] && ok "Target ftp://$FTP_HOST${FTP_REMOTE_DIR}"
 
-if (( ! DRY_RUN )); then
+if [[ -z "${FTP_PASS:-}" ]]; then
+  warn "FTP_PASS is not set: FTP login not checked."
+else
   curl "${CURL_FTP_OPTS[@]}" --list-only -o /dev/null "$(ftp_base)/" \
     || die "Cannot log in to ftp://$FTP_HOST${FTP_REMOTE_DIR} (check host, user, password, FTP_TLS)."
   ok "FTP login works"
@@ -269,8 +285,9 @@ if (( SKIP_TESTS || SKIP_BUILD )); then
   step "Tests (skipped)"
 else
   step "Tests"
-  dotnet test "$SOLUTION" --configuration Release --nologo --verbosity quiet 9>&-
-  ok "All tests passed"
+  run_quiet dotnet test "$SOLUTION" --configuration Release --nologo --verbosity quiet
+  summary="$(grep -hoE '(Passed|Failed)!.*Total: *[0-9]+' "$WORK_DIR/cmd.out" 2>/dev/null | tail -n1 | tr -s ' ' || true)"
+  ok "All tests passed${summary:+ (${summary#*- })}"
 fi
 
 # --------------------------------------------------------------------------- #
@@ -284,8 +301,8 @@ else
 
   info "dotnet publish PL.API (Release)"
   rm -rf -- "$PUBLISH_DIR"
-  dotnet publish "$API_PROJECT" --configuration Release --output "$PUBLISH_DIR" \
-    --nologo --verbosity quiet -p:UseAppHost=false 9>&-
+  run_quiet dotnet publish "$API_PROJECT" --configuration Release --output "$PUBLISH_DIR" \
+    --nologo --verbosity quiet -p:UseAppHost=false
   ok "API published"
 
   info "ng build hr-portal (production)"
@@ -295,11 +312,11 @@ else
   stamp_file="$PORTAL_DIR/node_modules/.deploy-install-stamp"
   if [[ "$(cat "$stamp_file" 2>/dev/null)" != "$install_stamp" ]]; then
     info "Installing portal dependencies (npm ci)"
-    (cd "$PORTAL_DIR" && npm ci --no-audit --no-fund --loglevel=error 9>&-)
+    (cd "$PORTAL_DIR" && run_quiet npm ci --no-audit --no-fund --loglevel=error)
     printf '%s\n' "$install_stamp" >"$stamp_file"
   fi
   rm -rf -- "$PORTAL_DIR/dist"
-  (cd "$PORTAL_DIR" && npm run --silent build -- --configuration production 9>&-)
+  (cd "$PORTAL_DIR" && run_quiet npm run --silent build -- --configuration production)
   [[ -f "$PORTAL_DIST/index.html" ]] || die "Angular build produced no $PORTAL_DIST/index.html"
   ok "Portal built"
 
