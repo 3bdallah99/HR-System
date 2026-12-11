@@ -384,6 +384,12 @@ export const en = {
     sheetProcessFailed: 'Failed to process the attendance sheet'
   },
   leaves: {
+    myLeavesSubtitle: 'Request leave and follow the status of your requests',
+    searchByReason: 'Search by reason...',
+    cancelRequest: 'Cancel',
+    confirmCancelRequest: 'Cancel this leave request?',
+    leaveRequestCancelled: 'Leave request cancelled',
+    failedToCancelRequest: 'Failed to cancel the request',
     leaveType: 'Leave Type',
     startDate: 'Start Date',
     endDate: 'End Date',

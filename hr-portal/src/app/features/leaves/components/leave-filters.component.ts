@@ -15,6 +15,8 @@ export class LeaveFiltersComponent {
   searchTerm = input('');
   status = input<LeaveStatus | ''>('');
   total = input(0);
+  /** HR searches by employee name too; an employee only by reason. */
+  isHR = input(false);
 
   search = output<string>();
   statusChange = output<LeaveStatus | ''>();

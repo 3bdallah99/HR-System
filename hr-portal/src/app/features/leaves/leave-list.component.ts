@@ -7,6 +7,7 @@ import { LeaveService } from '../../core/services/leave.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 
 import { EmployeeLeaveRequest, LeaveRequest, LeaveStatus, LeaveType, PaginatedResult, SubmitLeaveDto } from '../../core/models';
 import { serverMessage } from '../../core/http/api-response';
@@ -38,6 +39,7 @@ export class LeaveListComponent implements OnInit {
   ts = inject(TranslationService);
   toast = inject(ToastService);
   leaveSvc = inject(LeaveService);
+  confirmDialog = inject(ConfirmDialogService);
   authService = inject(AuthService);
   fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
@@ -159,6 +161,22 @@ export class LeaveListComponent implements OnInit {
       },
       error: () => {
         this.toast.show(this.ts.t().leaves.failedToRejectRequest, 'error');
+      }
+    });
+  }
+
+  /** An employee withdraws one of their own pending requests. */
+  async cancel(id: number) {
+    const empId = this.authService.getEmployeeId();
+    if (!empId) return;
+    if (!(await this.confirmDialog.confirm({ message: this.ts.t().leaves.confirmCancelRequest, danger: true }))) return;
+    this.leaveSvc.cancel(id, empId).subscribe({
+      next: () => {
+        this.toast.show(this.ts.t().leaves.leaveRequestCancelled, 'success');
+        this.loadData();
+      },
+      error: (err: unknown) => {
+        this.toast.show(serverMessage(err) || this.ts.t().leaves.failedToCancelRequest, 'error');
       }
     });
   }

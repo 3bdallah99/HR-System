@@ -26,4 +26,6 @@ export class LeaveTableComponent {
   view = output<LeaveRow>();
   approve = output<number>();
   reject = output<number>();
+  /** The employee withdraws their own pending request. */
+  cancel = output<number>();
 }

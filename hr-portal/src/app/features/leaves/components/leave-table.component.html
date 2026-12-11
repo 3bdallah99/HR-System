@@ -3,7 +3,9 @@
     <table class="hr-table">
       <thead>
         <tr>
-          <th>{{ ts.t().common.employee }}</th>
+          @if (isHR()) {
+            <th>{{ ts.t().common.employee }}</th>
+          }
           <th>{{ ts.t().common.type }}</th>
           <th>{{ ts.t().leaves.startDate }}</th>
           <th>{{ ts.t().leaves.endDate }}</th>
@@ -16,7 +18,9 @@
         @if (loading()) {
           @for (i of [1,2,3]; track i) {
             <tr>
-              <td><div class="skeleton-text w-75"></div></td>
+              @if (isHR()) {
+                <td><div class="skeleton-text w-75"></div></td>
+              }
               <td><div class="skeleton-text w-50"></div></td>
               <td><div class="skeleton-text w-50"></div></td>
               <td><div class="skeleton-text w-50"></div></td>
@@ -30,9 +34,11 @@
         @if (!loading() && items().length > 0) {
           @for (item of items(); track item.id) {
             <tr class="modern-row" (click)="view.emit(item)">
-              <td class="fw-bold text-card-title hover-underline">
-                {{ item.employeeName || ts.t().common.employee }}
-              </td>
+              @if (isHR()) {
+                <td class="fw-bold text-card-title hover-underline">
+                  {{ item.employeeName || ts.t().common.employee }}
+                </td>
+              }
               <td>
                 <span class="hr-badge badge-neutral">
                   {{ item.leaveType | leaveType }}
@@ -54,6 +60,10 @@
                       <i class="fas fa-times me-1"></i> {{ ts.t().leaves.reject }}
                     </button>
                   </div>
+                } @else if (item.status === 'Pending' && !isHR()) {
+                  <button class="btn btn-sm btn-outline-danger" (click)="cancel.emit(item.id)">
+                    <i class="fas fa-ban me-1"></i> {{ ts.t().leaves.cancelRequest }}
+                  </button>
                 } @else {
                   <span class="text-muted small">-</span>
                 }
@@ -64,7 +74,7 @@
 
         @if (!loading() && items().length === 0) {
           <tr>
-            <td colspan="7" class="text-center py-5">
+            <td [attr.colspan]="isHR() ? 7 : 6" class="text-center py-5">
               <app-empty-state icon="fa-calendar-times"
                                [title]="ts.t().leaves.noLeaveRequestsFound" />
             </td>

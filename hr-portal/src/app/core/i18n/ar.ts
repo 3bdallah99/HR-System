@@ -384,6 +384,12 @@ export const ar = {
     sheetProcessFailed: 'فشل معالجة كشف الحضور'
   },
   leaves: {
+    myLeavesSubtitle: 'قدّم طلب إجازة وتابع حالة طلباتك',
+    searchByReason: 'ابحث بالسبب...',
+    cancelRequest: 'إلغاء',
+    confirmCancelRequest: 'هل تريد إلغاء طلب الإجازة هذا؟',
+    leaveRequestCancelled: 'تم إلغاء طلب الإجازة',
+    failedToCancelRequest: 'تعذر إلغاء الطلب',
     leaveType: 'نوع الإجازة',
     startDate: 'تاريخ البدء',
     endDate: 'تاريخ الانتهاء',

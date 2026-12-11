@@ -3,7 +3,7 @@
   <div class="hr-page-header mb-4">
     <div class="header-content">
       <h2 class="page-title mb-0">{{ ts.t().leaves.leaveRequests }}</h2>
-      <p class="page-subtitle mb-0">{{ ts.t().leaves.manageReviewAndSubmit }}</p>
+      <p class="page-subtitle mb-0">{{ authService.isHR() ? ts.t().leaves.manageReviewAndSubmit : ts.t().leaves.myLeavesSubtitle }}</p>
     </div>
 
     <div class="header-actions">
@@ -30,6 +30,7 @@
     [searchTerm]="searchTerm()"
     [status]="statusFilter()"
     [total]="filteredItems().length"
+    [isHR]="authService.isHR()"
     (search)="onSearch($event)"
     (statusChange)="onStatusFilter($event)" />
 
@@ -54,7 +55,8 @@
       [isHR]="authService.isHR()"
       (view)="viewLeaveDetails($event)"
       (approve)="approve($event)"
-      (reject)="reject($event)" />
+      (reject)="reject($event)"
+      (cancel)="cancel($event)" />
   }
 
   @if (selectedLeave(); as leave) {

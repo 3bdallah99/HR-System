@@ -6,7 +6,7 @@
         <i class="fas fa-search"></i>
       </span>
       <input type="text" class="form-control border-start-0" 
-             [placeholder]="ts.t().leaves.searchByNameOr"
+             [placeholder]="isHR() ? ts.t().leaves.searchByNameOr : ts.t().leaves.searchByReason"
              [value]="searchTerm()" (input)="onSearchInput($event)">
     </div>
   </div>
