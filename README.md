@@ -71,5 +71,22 @@ Navigate to `https://localhost:7087/swagger` to explore and test the endpoints.
 
 ---
 
+## 🚢 Deployment
+
+`scripts/deploy.sh` (Linux/macOS, bash) tests and builds the API and the
+`hr-portal` SPA, then uploads them to the IIS host over FTP(S). It uploads only
+the files that changed since the last deploy.
+
+```bash
+cp scripts/deploy.env.example scripts/deploy.env   # fill in FTP_PASS and SITE_URL
+chmod 600 scripts/deploy.env
+scripts/deploy.sh --dry-run    # build and show what would be uploaded
+scripts/deploy.sh              # deploy (asks before going offline)
+```
+
+Useful options: `--prune` deletes old SPA chunks from the server, `--full`
+re-uploads everything, `--skip-tests`, `--yes`. See `scripts/deploy.sh --help`.
+Logs go to `.deploy/logs/`.
+
 ## 📖 Complete Documentation
 For detailed sequence diagrams, entity relationship models, and the full API specification, refer to the [System Documentation](file:///C:/Users/%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%84%D9%87%D8%A7%D9%86%D9%88%D8%B1%D8%A7%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85%D8%A7%D8%A8/.gemini/antigravity/brain/81e8be67-d03c-446d-ae4b-5cb68b952ed4/HR_System_Documentation.md).
