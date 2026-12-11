@@ -6,7 +6,7 @@
         <span>{{ t().payroll.payslipsTitle }}</span>
       </h2>
       <p class="header-subtitle">
-        {{ t().payroll.reviewInspectAndPrint }}
+        {{ authService.isHR() ? t().payroll.reviewInspectAndPrint : t().payroll.myPayslipsSubtitle }}
       </p>
     </div>
   </div>
@@ -25,13 +25,15 @@
   </div>
 
   <!-- Summary KPI Widgets (if data exists) -->
-  @if (summary(); as totals) {
+  <!-- Company-wide totals are for HR; an employee sees only their own slip. -->
+  @if (authService.isHR() && summary(); as totals) {
     <app-payslip-summary [summary]="totals" />
   }
 
   <!-- Payslips Table Card -->
   <app-payslip-table
     [items]="payslips()"
+    [isHR]="authService.isHR()"
     [loading]="loading()"
     (view)="openDetail($event)" />
 

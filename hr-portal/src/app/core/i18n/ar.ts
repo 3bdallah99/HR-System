@@ -455,6 +455,8 @@ export const ar = {
     loadFailed: 'فشل تحميل أرصدة الإجازات'
   },
   payroll: {
+    myPayslipsSubtitle: 'قسائم راتبك الشهرية وتفاصيلها',
+    noPayslipYet: 'قسيمة راتبك لهذا الشهر لم تصدر بعد.',
     month: 'الشهر',
     year: 'السنة',
     payrollCycle: 'الدورة المالية',

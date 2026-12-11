@@ -19,6 +19,8 @@ export class PayslipTableComponent {
 
   items = input<PayslipRow[]>([]);
   loading = input(false);
+  /** Picks the empty-state text: HR can run payroll, an employee waits for it. */
+  isHR = input(false);
 
   view = output<PayslipRow>();
 }
