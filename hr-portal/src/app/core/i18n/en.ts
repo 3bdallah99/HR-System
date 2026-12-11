@@ -571,6 +571,7 @@ export const en = {
     unauthorizedTitle: 'Signed out',
     forbidden: 'You do not have permission to perform this action.',
     forbiddenTitle: 'Access denied',
+    invalidData: 'Some of the data sent was not valid. Check the form and try again.',
     server: 'Something went wrong on the server. Please try again.'
   },
   dialog: {

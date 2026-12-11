@@ -6,8 +6,12 @@ import { AuthService } from '../auth/auth.service';
 import { ToastService } from '../services/toast.service';
 import { TranslationService } from '../services/translation.service';
 
-/** Pulls a human-readable message out of an ApiResponse / ProblemDetails body. */
-function extractServerMessage(error: HttpErrorResponse): string | null {
+/**
+ * Pulls a human-readable message out of an ApiResponse / ProblemDetails body.
+ * Model-binding failures (`$.leaveType`, "The dto field is required") describe the JSON, not
+ * the form, so they are replaced by `invalidData` instead of being shown to the user.
+ */
+function extractServerMessage(error: HttpErrorResponse, invalidData: string): string | null {
   const body = error.error;
   if (!body) return null;
   if (typeof body === 'string') return body || null;
@@ -21,6 +25,9 @@ function extractServerMessage(error: HttpErrorResponse): string | null {
 
   if (body.errors && typeof body.errors === 'object') {
     // ASP.NET ValidationProblemDetails
+    const keys = Object.keys(body.errors);
+    const isBindingError = keys.some(k => k.startsWith('$') || k === 'dto' || k === 'command');
+    if (isBindingError) return invalidData;
     const validationErrors = Object.values(body.errors).flat();
     if (validationErrors.length > 0) return validationErrors.join(' ');
   }
@@ -60,7 +67,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      const serverMessage = extractServerMessage(error);
+      const serverMessage = extractServerMessage(error, t.invalidData);
       const fallback = error.status >= 500 ? t.server : t.unexpected;
       toastService.reportHttpError(serverMessage || fallback, t.title, serverMessage);
       return throwError(() => error);
