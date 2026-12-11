@@ -1,3 +1,4 @@
+import { AuthService } from '../../core/auth/auth.service';
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslationService, Lang } from '../../core/services/translation.service';
@@ -70,7 +71,8 @@ import { ThemeService } from '../../core/services/theme.service';
           </div>
         </div>
 
-        <!-- System Info / Coming Soon Card -->
+        <!-- System Info / Coming Soon Card (HR only: device sync and tax rules are admin settings) -->
+        @if (authService.isHR()) {
         <div class="settings-card card border-0 shadow-sm rounded-4 overflow-hidden">
           <div class="card-header border-0 d-flex align-items-center gap-2 p-3 bg-surface-header">
             <i class="fa-solid fa-server text-primary fs-5"></i>
@@ -88,6 +90,7 @@ import { ThemeService } from '../../core/services/theme.service';
             </div>
           </div>
         </div>
+        }
       </div>
     </div>
   `,
@@ -232,6 +235,7 @@ import { ThemeService } from '../../core/services/theme.service';
 export class SettingsComponent {
   ts = inject(TranslationService);
   theme = inject(ThemeService);
+  authService = inject(AuthService);
   darkMode = this.theme.isDark;
 
   setLang(lang: Lang) {

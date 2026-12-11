@@ -26,7 +26,7 @@ import { BlurOnWheelDirective } from '../../shared/directives/blur-on-wheel.dire
       <!-- Header -->
       <div class="hr-page-header mb-4">
         <div class="header-content">
-          <h2 class="page-title mb-0">{{ ts.t().positions.title }}</h2>
+          <h2 class="page-title mb-0">{{ ts.t().nav.positions }}</h2>
           <p class="page-subtitle mb-0">{{ ts.t().positions.subtitle }}</p>
         </div>
         <div class="header-actions">
