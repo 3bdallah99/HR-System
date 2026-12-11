@@ -15,10 +15,10 @@ import { PayrollService } from '../../core/services/payroll.service';
         <div class="header-content">
           <h2 class="header-title">
             <i class="fas fa-play-circle"></i>
-            <span>{{ t().payroll?.runTitle || (isRtl() ? 'إجراء مسير الرواتب' : 'Run Payroll') }}</span>
+            <span>{{ t().payroll.runTitle }}</span>
           </h2>
           <p class="header-subtitle">
-            {{ isRtl() ? 'معالجة واحتساب مسير الرواتب الشهري لجميع الموظفين' : 'Process and calculate monthly payroll for all employees' }}
+            {{ t().payroll.processAndCalculateMonthly }}
           </p>
         </div>
       </div>
@@ -26,13 +26,13 @@ import { PayrollService } from '../../core/services/payroll.service';
       <div class="card border-0 shadow-sm p-4" style="max-width: 800px; margin: 0 auto; background: var(--bg-surface);">
         <div class="row align-items-end g-3">
           <div class="col-12 col-md-5">
-            <label class="form-label fw-semibold text-secondary small">{{ t().payroll?.month || (isRtl() ? 'الشهر' : 'Month') }}</label>
+            <label class="form-label fw-semibold text-secondary small">{{ t().payroll.month }}</label>
             <select class="form-select" [ngModel]="month()" (ngModelChange)="month.set(+$event)" style="height: 42px;">
               <option *ngFor="let m of months" [value]="m">{{ m }}</option>
             </select>
           </div>
           <div class="col-12 col-md-4">
-            <label class="form-label fw-semibold text-secondary small">{{ t().payroll?.year || (isRtl() ? 'السنة' : 'Year') }}</label>
+            <label class="form-label fw-semibold text-secondary small">{{ t().payroll.year }}</label>
             <input type="number" class="form-control" [ngModel]="year()" (ngModelChange)="year.set(+$event)" (wheel)="$any($event.target).blur()" style="height: 42px;">
           </div>
           <div class="col-12 col-md-3">
@@ -40,11 +40,11 @@ import { PayrollService } from '../../core/services/payroll.service';
                     [disabled]="isRunning()" (click)="runPayroll()" style="height: 42px;">
               <ng-container *ngIf="!isRunning()">
                 <i class="fas fa-cogs"></i>
-                <span>{{ t().payroll?.runBtn || (isRtl() ? 'تشغيل' : 'Run') }}</span>
+                <span>{{ t().payroll.runBtn }}</span>
               </ng-container>
               <ng-container *ngIf="isRunning()">
                 <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                <span>{{ t().payroll?.running || (isRtl() ? 'جاري التشغيل...' : 'Running...') }}</span>
+                <span>{{ t().payroll.running }}</span>
               </ng-container>
             </button>
           </div>
@@ -101,11 +101,11 @@ export class PayrollRunComponent {
     this.payrollService.runPayroll(this.month(), this.year()).subscribe({
       next: () => {
         this.isRunning.set(false);
-        this.toast.show(this.t().payroll?.runSuccess || 'Payroll run completed successfully.', 'success');
+        this.toast.show(this.t().payroll.runSuccess, 'success');
       },
       error: () => {
         this.isRunning.set(false);
-        this.toast.show(this.t().payroll?.runError || 'Failed to run payroll.', 'error');
+        this.toast.show(this.t().payroll.runError, 'error');
       }
     });
   }

@@ -1,4 +1,6 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, EMPTY, catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EmployeeService } from '../../core/services/employee.service';
@@ -6,36 +8,42 @@ import { DepartmentService } from '../../core/services/department.service';
 import { PositionService } from '../../core/services/position.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CurrencyService } from '../../core/services/currency.service';
+import { AvatarComponent, avatarGradient, initialsOf } from '../../shared/ui/avatar.component';
+import { StatusBadgeComponent } from '../../shared/ui/status-badge.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { PaginatorComponent } from '../../shared/ui/paginator.component';
 
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 @Component({
   selector: 'app-employee-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, AvatarComponent, StatusBadgeComponent, EmptyStateComponent, PaginatorComponent, AppDatePipe],
   template: `
     <div class="page-container" [class.rtl]="ts.isRtl()">
       <!-- Top Header & Actions -->
       <div class="hr-page-header mb-4">
         <div class="header-content">
-          <h2 class="page-title mb-0">{{ ts.isRtl() ? 'دليل الموظفين' : 'Employee Directory' }}</h2>
-          <p class="page-subtitle mb-0">{{ ts.isRtl() ? 'إدارة واستعراض كافة الموظفين وهياكلهم الوظيفية' : 'Manage and view all employee profiles and structures' }}</p>
+          <h2 class="page-title mb-0">{{ ts.t().employees.employeeDirectory }}</h2>
+          <p class="page-subtitle mb-0">{{ ts.t().employees.manageAndViewAll }}</p>
         </div>
 
         <div class="header-actions">
           <!-- View Mode Switcher -->
           <div class="view-mode-toggle btn-group p-1 rounded-pill bg-surface border">
             <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')">
-              <i class="fas fa-list me-1"></i> {{ ts.isRtl() ? 'جدول' : 'Table' }}
+              <i class="fas fa-list me-1"></i> {{ ts.t().employees.table }}
             </button>
             <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'cards'" (click)="viewMode.set('cards')">
-              <i class="fas fa-th-large me-1"></i> {{ ts.isRtl() ? 'كروت' : 'Cards' }}
+              <i class="fas fa-th-large me-1"></i> {{ ts.t().employees.cards }}
             </button>
           </div>
 
           <!-- Add Button -->
           <button class="btn btn-primary d-flex align-items-center gap-2" (click)="toggleForm()">
             <i class="fas fa-user-plus"></i>
-            {{ ts.isRtl() ? 'إضافة موظف جديد' : 'Add Employee' }}
+            {{ ts.t().employees.addEmployee }}
           </button>
         </div>
       </div>
@@ -44,22 +52,22 @@ import { CurrencyService } from '../../core/services/currency.service';
       <div class="hr-filter-bar mb-4" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) auto; align-items: end;">
         <!-- Search Input -->
         <div class="filter-item">
-          <label class="filter-label">{{ ts.isRtl() ? 'البحث السريع' : 'Quick Search' }}</label>
+          <label class="filter-label">{{ ts.t().employees.quickSearch }}</label>
           <div class="input-group">
             <span class="input-group-text bg-transparent border-end-0 text-muted">
               <i class="fas fa-search"></i>
             </span>
             <input type="text" class="form-control border-start-0" 
-                   [placeholder]="ts.isRtl() ? 'بحث بالاسم، البريد، أو الهاتف...' : 'Search by name, email, or phone...'"
+                   [placeholder]="ts.t().employees.searchByNameEmail"
                    [value]="searchTerm()" (input)="updateSearch($event)">
           </div>
         </div>
 
         <!-- Department Filter -->
         <div class="filter-item">
-          <label class="filter-label">{{ ts.isRtl() ? 'القسم' : 'Department' }}</label>
+          <label class="filter-label">{{ ts.t().employees.department }}</label>
           <select class="form-select" (change)="onFilterDepartment($event)">
-            <option value="">{{ ts.isRtl() ? 'جميع الأقسام' : 'All Departments' }}</option>
+            <option value="">{{ ts.t().employees.allDepartments }}</option>
             @for (dept of departments(); track dept.id) {
               <option [value]="dept.id">{{ dept.name }}</option>
             }
@@ -68,7 +76,7 @@ import { CurrencyService } from '../../core/services/currency.service';
 
         <!-- Total Count Badge -->
         <div class="filter-item text-md-end text-muted small align-self-center pb-2">
-          <span>{{ ts.isRtl() ? 'العدد الكلي:' : 'Total:' }} <strong class="text-primary financial-num">{{ totalCount() }}</strong> {{ ts.isRtl() ? 'موظف' : 'employees' }}</span>
+          <span>{{ ts.t().employees.total }} <strong class="text-primary financial-num">{{ totalCount() }}</strong> {{ ts.t().employees.employees }}</span>
         </div>
       </div>
 
@@ -79,9 +87,9 @@ import { CurrencyService } from '../../core/services/currency.service';
             <div class="d-flex justify-content-between align-items-center">
               <div>
                 <h5 class="fw-bold mb-1">
-                  {{ editingId() ? (ts.isRtl() ? 'تعديل بيانات الموظف' : 'Edit Employee') : (ts.isRtl() ? 'تسجيل موظف جديد' : 'New Employee Registration') }}
+                  {{ editingId() ? (ts.t().employees.editEmployee) : (ts.t().employees.newEmployeeRegistration) }}
                 </h5>
-                <p class="small text-white-50 mb-0">{{ ts.isRtl() ? 'أدخل البيانات الأساسية والوظيفية بدقة' : 'Fill in the basic and job details accurately' }}</p>
+                <p class="small text-white-50 mb-0">{{ ts.t().employees.fillInTheBasic }}</p>
               </div>
               <button class="btn btn-sm btn-light btn-close-white rounded-circle" (click)="closeForm()">
                 <i class="fas fa-times"></i>
@@ -94,71 +102,93 @@ import { CurrencyService } from '../../core/services/currency.service';
               <div class="row g-3">
                 <div class="col-md-6">
                   <div class="form-floating">
-                    <input type="text" class="form-control rounded-3" id="name" formControlName="name" placeholder="الاسم بالكامل">
-                    <label for="name">{{ ts.isRtl() ? 'الاسم بالكامل' : 'Full Name' }} *</label>
+                    <input type="text" class="form-control rounded-3" id="name" formControlName="name" placeholder=" ">
+                    <label for="name">{{ ts.t().employees.fullName }} *</label>
                   </div>
                 </div>
 
                 <div class="col-md-6">
                   <div class="form-floating">
-                    <input type="email" class="form-control rounded-3" id="email" formControlName="email" placeholder="البريد الإلكتروني">
-                    <label for="email">{{ ts.isRtl() ? 'البريد الإلكتروني' : 'Email' }} *</label>
+                    <input type="email" class="form-control rounded-3" id="email" formControlName="email" placeholder=" ">
+                    <label for="email">{{ ts.t().employees.email }} *</label>
                   </div>
                 </div>
 
                 <div class="col-md-6">
                   <div class="form-floating">
-                    <input type="text" class="form-control rounded-3" id="phone" formControlName="phone" placeholder="رقم الهاتف">
-                    <label for="phone">{{ ts.isRtl() ? 'رقم الهاتف' : 'Phone' }} *</label>
+                    <input type="text" class="form-control rounded-3" id="phone" formControlName="phone" placeholder=" ">
+                    <label for="phone">{{ ts.t().employees.phone }} *</label>
                   </div>
                 </div>
 
                 <div class="col-md-6">
                   <div class="form-floating">
-                    <input type="text" class="form-control rounded-3" id="address" formControlName="address" placeholder="العنوان">
-                    <label for="address">{{ ts.isRtl() ? 'العنوان والإقامة' : 'Address' }} *</label>
+                    <input type="text" class="form-control rounded-3" id="address" formControlName="address" placeholder=" ">
+                    <label for="address">{{ ts.t().employees.address }} *</label>
                   </div>
                 </div>
 
                 <div class="col-md-4">
                   <div class="form-floating">
-                    <input type="date" class="form-control rounded-3" id="hireDate" formControlName="hireDate" placeholder="تاريخ التعيين">
-                    <label for="hireDate">{{ ts.isRtl() ? 'تاريخ التعيين' : 'Hire Date' }} *</label>
+                    <input type="date" class="form-control rounded-3" id="hireDate" formControlName="hireDate" placeholder=" ">
+                    <label for="hireDate">{{ ts.t().employees.hireDate }} *</label>
                   </div>
                 </div>
 
                 <div class="col-md-4">
                   <div class="form-floating">
                     <select class="form-select rounded-3" id="departmentId" formControlName="departmentId" (change)="onDepartmentChange()">
-                      <option [ngValue]="null" disabled selected>{{ ts.isRtl() ? '-- اختر القسم --' : '-- Select Department --' }}</option>
+                      <option [ngValue]="null" disabled selected>{{ ts.t().employees.selectDepartment }}</option>
                       @for (dept of departments(); track dept.id) {
                         <option [value]="dept.id">{{ dept.name }}</option>
                       }
                     </select>
-                    <label for="departmentId">{{ ts.isRtl() ? 'القسم' : 'Department' }} *</label>
+                    <label for="departmentId">{{ ts.t().employees.department }} *</label>
                   </div>
                 </div>
 
                 <div class="col-md-4">
                   <div class="form-floating">
                     <select class="form-select rounded-3" id="positionId" formControlName="positionId">
-                      <option [ngValue]="null" disabled selected>{{ ts.isRtl() ? '-- اختر المنصب الوظيفي --' : '-- Select Position --' }}</option>
+                      <option [ngValue]="null" disabled selected>{{ ts.t().employees.selectPosition }}</option>
                       @for (pos of filteredPositions(); track pos.id) {
                         <option [value]="pos.id">{{ pos.title }} ({{ pos.departmentName || (pos.baseSalary | number:'1.2-2') + ' ' + currency.currencySymbol() }})</option>
                       }
                     </select>
-                    <label for="positionId">{{ ts.isRtl() ? 'المنصب الوظيفي' : 'Position' }} *</label>
+                    <label for="positionId">{{ ts.t().employees.position }} *</label>
+                  </div>
+                </div>
+
+                <!-- Active Status Toggle -->
+                <div class="col-12">
+                  <div class="form-check form-switch p-3 bg-muted rounded-3 d-flex align-items-center justify-content-between">
+                    <div>
+                      <label class="form-check-label fw-bold mb-0 cursor-pointer" for="empIsActive">
+                        {{ ts.t().employees.employeeActiveStatus }}
+                      </label>
+                      <div class="text-muted small">
+                        {{ form.get('isActive')?.value 
+                          ? (ts.t().employees.employeeIsActiveAnd) 
+                          : (ts.t().employees.employeeIsInactiveAnd) }}
+                      </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="badge" [ngClass]="form.get('isActive')?.value ? 'bg-success' : 'bg-secondary'">
+                        {{ form.get('isActive')?.value ? (ts.t().employees.active) : (ts.t().employees.inactive) }}
+                      </span>
+                      <input class="form-check-input fs-5 m-0 cursor-pointer" type="checkbox" role="switch" id="empIsActive" formControlName="isActive">
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div class="d-flex justify-content-end mt-4 gap-2">
                 <button type="button" class="btn btn-light rounded-pill px-4" (click)="closeForm()">
-                  {{ ts.isRtl() ? 'إلغاء' : 'Cancel' }}
+                  {{ ts.t().common.cancel }}
                 </button>
                 <button type="submit" class="btn btn-primary btn-premium rounded-pill px-5" [disabled]="form.invalid || submitting()">
                   <i class="fas fa-spinner fa-spin me-2" *ngIf="submitting()"></i>
-                  {{ ts.isRtl() ? 'حفظ البيانات' : 'Save Employee' }}
+                  {{ ts.t().employees.saveEmployee }}
                 </button>
               </div>
             </form>
@@ -196,23 +226,24 @@ import { CurrencyService } from '../../core/services/currency.service';
                   <!-- Top Row: Avatar + Info + Actions -->
                   <div class="d-flex justify-content-between align-items-start mb-3">
                     <div class="d-flex gap-3 align-items-center">
-                      <div class="avatar-gradient" [style.background]="getAvatarGradient(item.id)">
-                        {{ getInitials(item.name) }}
-                      </div>
+                      <app-avatar [name]="item.name" [seed]="item.id" />
                       <div>
-                        <h5 class="fw-bold mb-1 text-card-title">{{ item.name }}</h5>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                          <h5 class="fw-bold mb-0 text-card-title">{{ item.name }}</h5>
+                          <app-status-badge [status]="item.isActive" size="sm" />
+                        </div>
                         <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1">
-                          {{ item.positionTitle || 'موظف' }}
+                          {{ item.positionTitle || ts.t().common.employee }}
                         </span>
                       </div>
                     </div>
 
                     <!-- Quick Action Menu -->
                     <div class="dropdown" (click)="$event.stopPropagation()">
-                      <button class="btn btn-sm btn-icon btn-light rounded-circle" (click)="edit(item)" title="تعديل">
+                      <button class="btn btn-sm btn-icon btn-light rounded-circle" (click)="edit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
                         <i class="fas fa-pen text-primary"></i>
                       </button>
-                      <button class="btn btn-sm btn-icon btn-light rounded-circle ms-1" (click)="delete(item.id)" title="حذف">
+                      <button class="btn btn-sm btn-icon btn-light rounded-circle ms-1" (click)="delete(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
                         <i class="fas fa-trash text-danger"></i>
                       </button>
                     </div>
@@ -240,9 +271,9 @@ import { CurrencyService } from '../../core/services/currency.service';
 
                   <!-- Footer: View Details hint -->
                   <div class="card-footer-action pt-3 border-top d-flex justify-content-between align-items-center text-muted small">
-                    <span><i class="fas fa-calendar-alt me-1"></i> {{ item.hireDate | date:'mediumDate' }}</span>
+                    <span><i class="fas fa-calendar-alt me-1"></i> {{ item.hireDate | appDate:'mediumDate' }}</span>
                     <span class="text-primary fw-bold click-hint">
-                      {{ ts.isRtl() ? 'عرض التفاصيل' : 'View Profile' }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
+                      {{ ts.t().employees.viewProfile }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
                     </span>
                   </div>
                 </div>
@@ -259,13 +290,13 @@ import { CurrencyService } from '../../core/services/currency.service';
             <table class="hr-table">
               <thead>
                 <tr>
-                  <th>{{ ts.isRtl() ? 'الموظف' : 'Employee' }}</th>
-                  <th>{{ ts.isRtl() ? 'القسم' : 'Department' }}</th>
-                  <th>{{ ts.isRtl() ? 'المنصب الوظيفي' : 'Position' }}</th>
-                  <th>{{ ts.isRtl() ? 'البريد الإلكتروني' : 'Email' }}</th>
-                  <th>{{ ts.isRtl() ? 'رقم الهاتف' : 'Phone' }}</th>
-                  <th>{{ ts.isRtl() ? 'الراتب' : 'Salary' }}</th>
-                  <th class="text-end">{{ ts.isRtl() ? 'الإجراءات' : 'Actions' }}</th>
+                  <th>{{ ts.t().common.employee }}</th>
+                  <th>{{ ts.t().employees.department }}</th>
+                  <th>{{ ts.t().employees.position }}</th>
+                  <th>{{ ts.t().employees.email }}</th>
+                  <th>{{ ts.t().employees.phone }}</th>
+                  <th>{{ ts.t().employees.salary }}</th>
+                  <th class="text-end">{{ ts.t().common.actions }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -291,11 +322,12 @@ import { CurrencyService } from '../../core/services/currency.service';
                       <!-- Name & Avatar -->
                       <td>
                         <div class="d-flex align-items-center">
-                          <div class="avatar-gradient me-3" [class.ms-3]="ts.isRtl()" [class.me-3]="!ts.isRtl()" [style.background]="getAvatarGradient(item.id)">
-                            {{ getInitials(item.name) }}
-                          </div>
+                          <app-avatar class="me-3" [class.ms-3]="ts.isRtl()" [class.me-3]="!ts.isRtl()" [name]="item.name" [seed]="item.id" />
                           <div>
-                            <div class="fw-bold text-card-title hover-underline">{{ item.name }}</div>
+                            <div class="d-flex align-items-center gap-2">
+                              <span class="fw-bold text-card-title hover-underline">{{ item.name }}</span>
+                              <app-status-badge [status]="item.isActive" size="sm" />
+                            </div>
                             <small class="text-muted d-block">{{ item.address || '-' }}</small>
                           </div>
                         </div>
@@ -337,10 +369,10 @@ import { CurrencyService } from '../../core/services/currency.service';
                       <!-- Actions -->
                       <td class="text-end" (click)="$event.stopPropagation()">
                         <div class="btn-group btn-group-sm">
-                          <button class="btn btn-sm btn-outline-primary" (click)="edit(item)" title="تعديل">
+                          <button class="btn btn-sm btn-outline-primary" (click)="edit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
                             <i class="fas fa-pen"></i>
                           </button>
-                          <button class="btn btn-sm btn-outline-danger" (click)="delete(item.id)" title="حذف">
+                          <button class="btn btn-sm btn-outline-danger" (click)="delete(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
                             <i class="fas fa-trash"></i>
                           </button>
                         </div>
@@ -353,13 +385,9 @@ import { CurrencyService } from '../../core/services/currency.service';
                 @if (!loading() && data().length === 0) {
                   <tr>
                     <td colspan="7" class="text-center py-5">
-                      <div class="empty-state py-4">
-                        <div class="empty-icon-wrapper mx-auto mb-3">
-                          <i class="fas fa-users text-muted fa-3x"></i>
-                        </div>
-                        <h5 class="fw-bold">{{ ts.isRtl() ? 'لم يتم العثور على أي موظف' : 'No Employees Found' }}</h5>
-                        <p class="text-muted">{{ ts.isRtl() ? 'حاول تعديل شروط البحث أو إضافة موظف جديد' : 'Try adjusting your search criteria or add a new employee' }}</p>
-                      </div>
+                      <app-empty-state icon="fa-users"
+                                       [title]="ts.t().employees.noEmployeesFound"
+                                       [message]="ts.t().employees.tryAdjustingYourSearch" />
                     </td>
                   </tr>
                 }
@@ -370,24 +398,9 @@ import { CurrencyService } from '../../core/services/currency.service';
       }
 
       <!-- Pagination -->
-      <div class="card border-0 shadow-sm rounded-4 p-3 d-flex flex-row justify-content-between align-items-center bg-surface" *ngIf="!loading() && totalCount() > 0">
-        <span class="text-muted small">
-          {{ ts.isRtl() ? 'عرض موظفين صفحة' : 'Showing page' }} <strong>{{ page() }}</strong> {{ ts.isRtl() ? 'من إجمالي' : 'of' }} <strong>{{ totalCount() }}</strong>
-        </span>
-        <div class="d-flex gap-2">
-          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" [disabled]="page() === 1" (click)="prevPage()">
-            <i class="fas fa-chevron-right" *ngIf="ts.isRtl()"></i>
-            <i class="fas fa-chevron-left" *ngIf="!ts.isRtl()"></i>
-            {{ ts.isRtl() ? ' السابق' : ' Prev' }}
-          </button>
-          <span class="badge bg-primary px-3 py-2 rounded-pill d-flex align-items-center">{{ page() }}</span>
-          <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" (click)="nextPage()">
-            {{ ts.isRtl() ? 'التالي ' : 'Next ' }}
-            <i class="fas fa-chevron-left" *ngIf="ts.isRtl()"></i>
-            <i class="fas fa-chevron-right" *ngIf="!ts.isRtl()"></i>
-          </button>
-        </div>
-      </div>
+      @if (!loading()) {
+        <app-paginator [page]="page()" [pageSize]="pageSize()" [total]="totalCount()" (pageChange)="goToPage($event)" />
+      }
 
       <!-- ======================================================== -->
       <!-- SLIDING EMPLOYEE PROFILE DETAILS MODAL / CARD OVERLAY -->
@@ -396,24 +409,29 @@ import { CurrencyService } from '../../core/services/currency.service';
         <div class="modal-backdrop-custom" (click)="closeEmployeeDetails()">
           <div class="employee-detail-modal shadow-2xl rounded-4 overflow-hidden" (click)="$event.stopPropagation()">
             <!-- Banner Header -->
-            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="getAvatarGradient(selectedEmployee().id)">
+            <div class="modal-profile-banner p-4 text-white position-relative" [style.background]="avatarGradient(selectedEmployee().id)">
               <button class="btn-close-modal rounded-circle" (click)="closeEmployeeDetails()">
                 <i class="fas fa-times"></i>
               </button>
 
               <div class="d-flex align-items-center gap-4 mt-3">
                 <div class="large-avatar-circle shadow-lg">
-                  {{ getInitials(selectedEmployee().name) }}
-                  <span class="status-indicator online"></span>
+                  {{ initialsOf(selectedEmployee().name) }}
+                  <span class="status-indicator" [class.online]="selectedEmployee().isActive" [class.offline]="!selectedEmployee().isActive"></span>
                 </div>
                 <div>
-                  <h3 class="fw-bold mb-1">{{ selectedEmployee().name }}</h3>
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <h3 class="fw-bold mb-0">{{ selectedEmployee().name }}</h3>
+                    <span class="badge rounded-pill" [ngClass]="selectedEmployee().isActive ? 'bg-success' : 'bg-danger'" style="font-size: 0.75rem;">
+                      {{ selectedEmployee().isActive ? (ts.t().employees.active) : (ts.t().employees.inactive) }}
+                    </span>
+                  </div>
                   <div class="d-flex gap-2 flex-wrap">
-                    <span class="badge bg-white text-dark rounded-pill px-3 py-1 shadow-sm">
-                      <i class="fas fa-briefcase text-primary me-1"></i> {{ selectedEmployee().positionTitle || 'موظف' }}
+                    <span class="badge bg-surface text-strong rounded-pill px-3 py-1 shadow-sm">
+                      <i class="fas fa-briefcase text-primary me-1"></i> {{ selectedEmployee().positionTitle || ts.t().common.employee }}
                     </span>
                     <span class="badge bg-black bg-opacity-25 text-white rounded-pill px-3 py-1">
-                      <i class="fas fa-building me-1"></i> {{ selectedEmployee().departmentName || 'القسم' }}
+                      <i class="fas fa-building me-1"></i> {{ selectedEmployee().departmentName || ts.t().employees.department }}
                     </span>
                   </div>
                 </div>
@@ -423,7 +441,7 @@ import { CurrencyService } from '../../core/services/currency.service';
             <!-- Profile Info Body -->
             <div class="modal-profile-body p-4">
               <h6 class="text-uppercase text-muted fw-bold mb-3 small letter-spacing-1">
-                {{ ts.isRtl() ? 'المعلومات الشخصية والوظيفية' : 'Employee Details' }}
+                {{ ts.t().employees.employeeDetails }}
               </h6>
 
               <div class="row g-3 mb-4">
@@ -435,7 +453,7 @@ import { CurrencyService } from '../../core/services/currency.service';
                         <i class="fas fa-envelope"></i>
                       </div>
                       <div class="info-content">
-                        <small class="text-muted d-block">{{ ts.isRtl() ? 'البريد الإلكتروني' : 'Email Address' }}</small>
+                        <small class="text-muted d-block">{{ ts.t().employees.emailAddress }}</small>
                         <span class="fw-bold d-block text-break" [title]="selectedEmployee().email">{{ selectedEmployee().email }}</span>
                       </div>
                     </div>
@@ -450,8 +468,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                         <i class="fas fa-phone"></i>
                       </div>
                       <div class="info-content">
-                        <small class="text-muted d-block">{{ ts.isRtl() ? 'رقم الهاتف' : 'Phone Number' }}</small>
-                        <span class="fw-bold d-block" dir="ltr">{{ selectedEmployee().phone || (ts.isRtl() ? 'غير محدد' : 'Not specified') }}</span>
+                        <small class="text-muted d-block">{{ ts.t().employees.phoneNumber }}</small>
+                        <span class="fw-bold d-block" dir="ltr">{{ selectedEmployee().phone || (ts.t().employees.notSpecified) }}</span>
                       </div>
                     </div>
                   </div>
@@ -465,8 +483,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                         <i class="fas fa-map-marker-alt"></i>
                       </div>
                       <div class="info-content">
-                        <small class="text-muted d-block">{{ ts.isRtl() ? 'محل الإقامة' : 'Address' }}</small>
-                        <span class="fw-bold d-block text-break">{{ selectedEmployee().address || (ts.isRtl() ? 'غير محدد' : 'Not specified') }}</span>
+                        <small class="text-muted d-block">{{ ts.t().employees.address }}</small>
+                        <span class="fw-bold d-block text-break">{{ selectedEmployee().address || (ts.t().employees.notSpecified) }}</span>
                       </div>
                     </div>
                   </div>
@@ -480,8 +498,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                         <i class="fas fa-calendar-check"></i>
                       </div>
                       <div class="info-content">
-                        <small class="text-muted d-block">{{ ts.isRtl() ? 'تاريخ التعيين' : 'Hire Date' }}</small>
-                        <span class="fw-bold d-block">{{ selectedEmployee().hireDate | date:'fullDate' }}</span>
+                        <small class="text-muted d-block">{{ ts.t().employees.hireDate }}</small>
+                        <span class="fw-bold d-block">{{ selectedEmployee().hireDate | appDate:'fullDate' }}</span>
                       </div>
                     </div>
                   </div>
@@ -495,7 +513,7 @@ import { CurrencyService } from '../../core/services/currency.service';
                         <i class="fas fa-money-bill-wave"></i>
                       </div>
                       <div class="info-content">
-                        <small class="text-muted d-block">{{ ts.isRtl() ? 'الراتب الأساسي' : 'Base Salary' }}</small>
+                        <small class="text-muted d-block">{{ ts.t().employees.baseSalary }}</small>
                         <span class="fw-bold text-success fs-5 d-block">{{ selectedEmployee().baseSalary | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
                       </div>
                     </div>
@@ -510,7 +528,7 @@ import { CurrencyService } from '../../core/services/currency.service';
                         <i class="fas fa-id-card"></i>
                       </div>
                       <div class="info-content">
-                        <small class="text-muted d-block">{{ ts.isRtl() ? 'الرقم التعريفي (ID)' : 'Employee ID' }}</small>
+                        <small class="text-muted d-block">{{ ts.t().employees.employeeId }}</small>
                         <span class="fw-bold d-block" dir="ltr">#EMP-{{ selectedEmployee().id }}</span>
                       </div>
                     </div>
@@ -521,10 +539,10 @@ import { CurrencyService } from '../../core/services/currency.service';
               <!-- Action Buttons -->
               <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                 <button class="btn btn-outline-danger rounded-pill px-4" (click)="delete(selectedEmployee().id); closeEmployeeDetails()">
-                  <i class="fas fa-trash me-1"></i> {{ ts.isRtl() ? 'حذف الموظف' : 'Delete' }}
+                  <i class="fas fa-trash me-1"></i> {{ ts.t().common.delete }}
                 </button>
                 <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit(selectedEmployee()); closeEmployeeDetails()">
-                  <i class="fas fa-pen me-1"></i> {{ ts.isRtl() ? 'تعديل البيانات' : 'Edit Profile' }}
+                  <i class="fas fa-pen me-1"></i> {{ ts.t().employees.editProfile }}
                 </button>
               </div>
             </div>
@@ -544,7 +562,7 @@ import { CurrencyService } from '../../core/services/currency.service';
 
     /* Animated gradient button */
     .btn-premium {
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
       border: none;
       transition: all 0.25s ease;
       color: white;
@@ -566,7 +584,7 @@ import { CurrencyService } from '../../core/services/currency.service';
       transition: all 0.2s ease;
     }
     .view-mode-toggle .btn.active {
-      background: #3b82f6;
+      background: var(--accent);
       color: #ffffff;
       box-shadow: 0 2px 6px rgba(59, 130, 246, 0.3);
     }
@@ -597,27 +615,13 @@ import { CurrencyService } from '../../core/services/currency.service';
     .employee-card-modern:hover {
       transform: translateY(-4px);
       box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.15) !important;
-      border-color: #3b82f6 !important;
+      border-color: var(--accent) !important;
     }
     .text-card-title {
       color: var(--text-primary, #0f172a);
     }
     .employee-card-modern:hover .click-hint {
       transform: translateX(-4px);
-    }
-
-    .avatar-gradient {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      color: white;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-      flex-shrink: 0;
     }
 
     .details-pill-grid {
@@ -658,7 +662,7 @@ import { CurrencyService } from '../../core/services/currency.service';
       background-color: rgba(59, 130, 246, 0.04) !important;
     }
     .modern-row:hover .hover-underline {
-      color: #3b82f6 !important;
+      color: var(--accent) !important;
     }
 
     /* Skeleton loaders */
@@ -749,7 +753,10 @@ import { CurrencyService } from '../../core/services/currency.service';
       border: 2px solid white;
     }
     .status-indicator.online {
-      background: #10b981;
+      background: var(--success);
+    }
+    .status-indicator.offline {
+      background: var(--danger);
     }
 
     .info-box {
@@ -796,11 +803,18 @@ import { CurrencyService } from '../../core/services/currency.service';
 export class EmployeeListComponent implements OnInit {
   ts = inject(TranslationService);
   toast = inject(ToastService);
+  confirmDialog = inject(ConfirmDialogService);
   svc = inject(EmployeeService);
   deptSvc = inject(DepartmentService);
   posSvc = inject(PositionService);
   currency = inject(CurrencyService);
   fb = inject(FormBuilder);
+  private destroyRef = inject(DestroyRef);
+
+  // Typing pauses 300 ms before searching; switchMap drops any older request still in flight,
+  // so a slow earlier response can never overwrite newer results.
+  private search$ = new Subject<string>();
+  private reload$ = new Subject<void>();
 
   data = signal<any[]>([]);
   departments = signal<any[]>([]);
@@ -812,6 +826,8 @@ export class EmployeeListComponent implements OnInit {
   selectedDepartmentId = signal<number | null>(null);
   showForm = signal(false);
   editingId = signal<number | null>(null);
+  // The form has no manager picker; keep the existing manager so saving doesn't clear it.
+  editingManagerId = signal<number | null>(null);
 
   // Modern UI states
   viewMode = signal<'cards' | 'table'>('table');
@@ -827,7 +843,8 @@ export class EmployeeListComponent implements OnInit {
     address: ['', Validators.required],
     hireDate: ['', Validators.required],
     departmentId: [null, Validators.required],
-    positionId: [null, Validators.required]
+    positionId: [null, Validators.required],
+    isActive: [true]
   });
 
   filteredPositions = computed(() => {
@@ -836,20 +853,42 @@ export class EmployeeListComponent implements OnInit {
     return this.positions().filter(p => !p.departmentId || p.departmentId === Number(selectedDeptId));
   });
 
-  gradients = [
-    'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-    'linear-gradient(135deg, #2563eb 0%, #06b6d4 100%)',
-    'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-    'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)',
-    'linear-gradient(135deg, #dc2626 0%, #f43f5e 100%)',
-    'linear-gradient(135deg, #7c3aed 0%, #c026d3 100%)'
-  ];
-
-  getAvatarGradient(id: number): string {
-    return this.gradients[(id || 0) % this.gradients.length];
-  }
+  // Shared helpers, used by the profile banner in the template.
+  readonly avatarGradient = avatarGradient;
+  readonly initialsOf = initialsOf;
 
   ngOnInit() {
+    this.reload$.pipe(
+      switchMap(() => {
+        this.loading.set(true);
+        const deptId = this.selectedDepartmentId() || undefined;
+        const term = this.searchTerm()?.trim() || undefined;
+        return this.svc.getAll(this.page(), this.pageSize(), term, undefined, deptId).pipe(
+          catchError(() => {
+            this.toast.show(this.ts.t().employees.failedToLoadEmployees, 'error');
+            this.loading.set(false);
+            return EMPTY;
+          })
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe((res: any) => {
+      const items = res.data?.items || (Array.isArray(res.data) ? res.data : (res.data?.items || res.items || []));
+      this.data.set(items);
+      this.totalCount.set((res.data?.totalCount ?? res.totalCount) ?? items.length);
+      this.loading.set(false);
+    });
+
+    this.search$.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(term => {
+      this.searchTerm.set(term);
+      this.page.set(1);
+      this.loadData();
+    });
+
     this.loadData();
     this.loadDropdowns();
   }
@@ -885,37 +924,12 @@ export class EmployeeListComponent implements OnInit {
     this.loadData();
   }
 
-  getInitials(name: string): string {
-    if (!name) return 'U';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  }
-
   loadData() {
-    this.loading.set(true);
-    const deptId = this.selectedDepartmentId() || undefined;
-    const term = this.searchTerm()?.trim() || undefined;
-    this.svc.getAll(this.page(), this.pageSize(), term, undefined, deptId).subscribe({
-      next: (res: any) => {
-        const items = res.data?.items || (Array.isArray(res.data) ? res.data : (res.data?.items || res.items || []));
-        this.data.set(items);
-        this.totalCount.set((res.data?.totalCount ?? res.totalCount) ?? items.length);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.toast.show(this.ts.isRtl() ? 'فشل تحميل بيانات الموظفين' : 'Failed to load employees', 'error');
-        this.loading.set(false);
-      }
-    });
+    this.reload$.next();
   }
 
   updateSearch(event: Event) {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
-    this.page.set(1);
-    this.loadData();
+    this.search$.next((event.target as HTMLInputElement).value);
   }
 
   viewEmployeeDetails(item: any) {
@@ -936,12 +950,16 @@ export class EmployeeListComponent implements OnInit {
 
   closeForm() {
     this.showForm.set(false);
-    this.form.reset();
+    this.form.reset({
+      isActive: true
+    });
     this.editingId.set(null);
+    this.editingManagerId.set(null);
   }
 
   edit(item: any) {
     this.editingId.set(item.id);
+    this.editingManagerId.set(item.managerId ?? null);
     this.form.patchValue({
       name: item.name,
       email: item.email,
@@ -949,21 +967,22 @@ export class EmployeeListComponent implements OnInit {
       address: item.address,
       hireDate: item.hireDate ? item.hireDate.substring(0, 10) : '',
       departmentId: item.departmentId,
-      positionId: item.positionId
+      positionId: item.positionId,
+      isActive: item.isActive !== undefined ? item.isActive : true
     });
     this.showForm.set(true);
   }
 
-  delete(id: number) {
-    const msg = this.ts.isRtl() ? 'هل أنت متأكد من حذف هذا الموظف نهائياً؟' : 'Are you sure you want to delete this employee?';
-    if (confirm(msg)) {
+  async delete(id: number) {
+    const msg = this.ts.t().employees.areYouSureYou;
+    if (await this.confirmDialog.confirm({ message: msg, danger: true })) {
       this.svc.delete(id).subscribe({
         next: () => {
-          this.toast.show(this.ts.isRtl() ? 'تم حذف الموظف بنجاح' : 'Employee deleted successfully', 'success');
+          this.toast.show(this.ts.t().employees.employeeDeletedSuccessfully, 'success');
           this.loadData();
         },
         error: () => {
-          this.toast.show(this.ts.isRtl() ? 'فشل حذف الموظف' : 'Failed to delete employee', 'error');
+          this.toast.show(this.ts.t().employees.failedToDeleteEmployee, 'error');
         }
       });
     }
@@ -979,34 +998,29 @@ export class EmployeeListComponent implements OnInit {
     const payload = {
       ...this.form.value,
       departmentId: Number(this.form.value.departmentId),
-      positionId: Number(this.form.value.positionId)
+      positionId: Number(this.form.value.positionId),
+      isActive: Boolean(this.form.value.isActive),
+      managerId: id ? this.editingManagerId() : null
     };
 
     const req = id ? this.svc.update(id, payload) : this.svc.create(payload);
 
     (req as any).subscribe({
       next: () => {
-        this.toast.show(this.ts.isRtl() ? 'تم حفظ بيانات الموظف بنجاح' : 'Employee saved successfully', 'success');
+        this.toast.show(this.ts.t().employees.employeeSavedSuccessfully, 'success');
         this.submitting.set(false);
         this.closeForm();
         this.loadData();
       },
       error: (err: any) => {
-        this.toast.show(err?.error?.message || (this.ts.isRtl() ? 'فشل حفظ الموظف' : 'Failed to save employee'), 'error');
+        this.toast.show(err?.error?.message || (this.ts.t().employees.failedToSaveEmployee), 'error');
         this.submitting.set(false);
       }
     });
   }
 
-  nextPage() {
-    this.page.set(this.page() + 1);
+  goToPage(page: number) {
+    this.page.set(page);
     this.loadData();
-  }
-
-  prevPage() {
-    if (this.page() > 1) {
-      this.page.set(this.page() - 1);
-      this.loadData();
-    }
   }
 }

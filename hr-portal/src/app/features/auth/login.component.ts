@@ -34,18 +34,16 @@ import { TranslationService } from '../../core/services/translation.service';
           <div class="brand-content">
             <div class="brand-badge mb-4 fade-in-up">
               <i class="fas fa-shield-halved me-2"></i>
-              {{ ts.isRtl() ? 'منصة الموارد البشرية السحابية' : 'Enterprise HRMS Platform' }}
+              {{ ts.t().auth.enterpriseHrmsPlatform }}
             </div>
 
             <h1 class="brand-headline fade-in-up">
-              {{ ts.isRtl() ? 'الارتقاء بمستقبل' : 'Elevating the Future of' }}
-              <span class="gradient-text">{{ ts.isRtl() ? 'الموارد البشرية' : 'Human Resources' }}</span>
+              {{ ts.t().auth.elevatingTheFutureOf }}
+              <span class="gradient-text">{{ ts.t().auth.humanResources }}</span>
             </h1>
 
             <p class="brand-subtext fade-in-up">
-              {{ ts.isRtl() 
-                ? 'إدارة متطورة لمسير الرواتب، وسجلات البصمة البيومترية، وإدارة شاملة لفرق العمل في مساحة رقمية واحدة وآمنة.'
-                : 'Precision payroll engineering, biometric attendance ingestion, and streamlined employee operations in one unified workspace.' }}
+              {{ ts.t().auth.precisionPayrollEngineeringBiometric }}
             </p>
 
             <!-- Key System Highlights -->
@@ -54,10 +52,10 @@ import { TranslationService } from '../../core/services/translation.service';
                 <div class="feature-icon"><i class="fas fa-fingerprint"></i></div>
                 <div>
                   <div class="feature-title">
-                    {{ ts.isRtl() ? 'مزامنة بصمة ZKTeco الذكية' : 'ZKTeco Biometric Sync' }}
+                    {{ ts.t().auth.zktecoBiometricSync }}
                   </div>
                   <div class="feature-desc">
-                    {{ ts.isRtl() ? 'احتساب تلقائي لفترات التأخير وقواعد الـ 60 دقيقة بدقة' : 'Automated 60-min tardiness rule calculations' }}
+                    {{ ts.t().auth.automated60MinTardiness }}
                   </div>
                 </div>
               </div>
@@ -66,10 +64,10 @@ import { TranslationService } from '../../core/services/translation.service';
                 <div class="feature-icon"><i class="fas fa-calculator"></i></div>
                 <div>
                   <div class="feature-title">
-                    {{ ts.isRtl() ? 'مركز مسير الرواتب الآلي' : 'Automated Payroll Hub' }}
+                    {{ ts.t().auth.automatedPayrollHub }}
                   </div>
                   <div class="feature-desc">
-                    {{ ts.isRtl() ? 'هياكل رواتب مرنة واحتساب فوري للبدلات والخصومات' : 'Live salary structures and deduction audits' }}
+                    {{ ts.t().auth.liveSalaryStructuresAnd }}
                   </div>
                 </div>
               </div>
@@ -78,10 +76,10 @@ import { TranslationService } from '../../core/services/translation.service';
                 <div class="feature-icon"><i class="fas fa-calendar-check"></i></div>
                 <div>
                   <div class="feature-title">
-                    {{ ts.isRtl() ? 'إدارة الإجازات المباشرة' : 'Direct-to-HR Leaves' }}
+                    {{ ts.t().auth.directToHrLeaves }}
                   </div>
                   <div class="feature-desc">
-                    {{ ts.isRtl() ? 'موافقات فورية وتتبع ذكي وتوزيع دقيق لأرصدة الإجازات' : 'Zero-bottleneck instant balance allocation' }}
+                    {{ ts.t().auth.zeroBottleneckInstantBalance }}
                   </div>
                 </div>
               </div>
@@ -90,7 +88,7 @@ import { TranslationService } from '../../core/services/translation.service';
 
           <div class="brand-footer fade-in-up">
             <span class="text-footer-contrast">
-              &copy; {{ currentYear }} {{ ts.isRtl() ? 'أنظمة الموارد البشرية للمؤسسات • بيئة عمل آمنة ومحمية' : 'Enterprise HR Systems. High-Security Environment.' }}
+              &copy; {{ currentYear }} {{ ts.t().auth.enterpriseHrSystemsHigh }}
             </span>
           </div>
         </div>
@@ -103,10 +101,10 @@ import { TranslationService } from '../../core/services/translation.service';
                 <i class="fas fa-cubes text-white fs-3"></i>
               </div>
               <h2 class="fw-bold text-card-title mb-1">
-                {{ ts.isRtl() ? 'مرحباً بك مجدداً' : 'Welcome Back' }}
+                {{ ts.t().auth.welcomeBack }}
               </h2>
               <p class="text-muted small">
-                {{ ts.isRtl() ? 'أدخل بيانات حسابك للوصول إلى لوحة الإدارة' : 'Enter your credentials to access the portal' }}
+                {{ ts.t().auth.enterYourCredentialsTo }}
               </p>
             </div>
 
@@ -119,7 +117,7 @@ import { TranslationService } from '../../core/services/translation.service';
               <!-- Email Input -->
               <div class="mb-3">
                 <label class="form-label small fw-bold text-card-title">
-                  {{ ts.isRtl() ? 'البريد الإلكتروني' : 'Corporate Email' }}
+                  {{ ts.t().auth.corporateEmail }}
                 </label>
                 <div class="input-group modern-input-group">
                   <span class="input-group-text bg-transparent border-0 text-muted ps-3">
@@ -129,13 +127,13 @@ import { TranslationService } from '../../core/services/translation.service';
                     type="email"
                     class="form-control bg-transparent border-0 py-2"
                     formControlName="email"
-                    [placeholder]="ts.isRtl() ? 'name@company.com' : 'name@company.com'"
+                    placeholder="name@company.com"
                     autocomplete="email">
                 </div>
                 <div
                   *ngIf="loginForm.get('email')?.touched && loginForm.get('email')?.invalid"
                   class="text-danger small mt-1 fade-in">
-                  {{ ts.isRtl() ? 'يرجى إدخال بريد إلكتروني صحيح' : 'Valid corporate email is required.' }}
+                  {{ ts.t().auth.validCorporateEmailIs }}
                 </div>
               </div>
 
@@ -143,9 +141,9 @@ import { TranslationService } from '../../core/services/translation.service';
               <div class="mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                   <label class="form-label small fw-bold text-card-title mb-0">
-                    {{ ts.isRtl() ? 'كلمة المرور' : 'Password' }}
+                    {{ ts.t().auth.password }}
                   </label>
-                  <span class="text-muted small">{{ ts.isRtl() ? '6 أحرف كحد أدنى' : 'Min. 6 chars' }}</span>
+                  <span class="text-muted small">{{ ts.t().auth.min6Chars }}</span>
                 </div>
                 <div class="input-group modern-input-group">
                   <span class="input-group-text bg-transparent border-0 text-muted ps-3">
@@ -155,7 +153,7 @@ import { TranslationService } from '../../core/services/translation.service';
                     [type]="showPassword ? 'text' : 'password'"
                     class="form-control bg-transparent border-0 py-2"
                     formControlName="password"
-                    [placeholder]="ts.isRtl() ? 'أدخل كلمة المرور' : 'Enter account password'"
+                    [placeholder]="ts.t().auth.enterAccountPassword"
                     autocomplete="current-password">
                   <button
                     type="button"
@@ -167,7 +165,7 @@ import { TranslationService } from '../../core/services/translation.service';
                 <div
                   *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.invalid"
                   class="text-danger small mt-1 fade-in">
-                  {{ ts.isRtl() ? 'كلمة المرور مطلوبة' : 'Password is required.' }}
+                  {{ ts.t().auth.passwordIsRequired }}
                 </div>
               </div>
 
@@ -177,7 +175,7 @@ import { TranslationService } from '../../core/services/translation.service';
                 class="btn btn-primary btn-premium w-100 py-3 rounded-pill fw-bold shadow-md"
                 [disabled]="loginForm.invalid || isLoading()">
                 <span *ngIf="isLoading()" class="spinner-border spinner-border-sm me-2" role="status"></span>
-                <span>{{ ts.isRtl() ? 'تسجيل الدخول للنظام' : 'Sign In to Portal' }}</span>
+                <span>{{ ts.t().auth.signInToPortal }}</span>
               </button>
             </form>
           </div>
@@ -213,7 +211,7 @@ import { TranslationService } from '../../core/services/translation.service';
     }
     .shape-1 {
       width: 450px; height: 450px;
-      background: #4f46e5;
+      background: var(--primary);
       top: -100px; left: -100px;
     }
     .shape-2 {
@@ -370,7 +368,7 @@ import { TranslationService } from '../../core/services/translation.service';
       width: 56px;
       height: 56px;
       border-radius: 16px;
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -385,7 +383,7 @@ import { TranslationService } from '../../core/services/translation.service';
       transition: all 0.25s ease;
     }
     .modern-input-group:focus-within {
-      border-color: #3b82f6;
+      border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
     }
     .modern-input-group .form-control {
@@ -396,7 +394,7 @@ import { TranslationService } from '../../core/services/translation.service';
     }
 
     .btn-premium {
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
       border: none;
       transition: all 0.25s ease;
       color: white;
@@ -455,15 +453,15 @@ export class LoginComponent {
       next: (res: any) => {
         this.isLoading.set(false);
         if (res && res.success !== false) {
-          this.toastService.show(this.ts.isRtl() ? 'تم تسجيل الدخول بنجاح' : 'Welcome back! Signed in successfully', 'success');
+          this.toastService.show(this.ts.t().auth.welcomeBackSignedIn, 'success');
           this.router.navigate(['/dashboard']);
         } else {
-          this.errorMessage.set(res?.message || (this.ts.isRtl() ? 'فشل تسجيل الدخول. يرجى التحقق من البيانات.' : 'Login failed. Please verify credentials.'));
+          this.errorMessage.set(res?.message || (this.ts.t().auth.loginFailedPleaseVerify));
         }
       },
       error: (err: any) => {
         this.isLoading.set(false);
-        const msg = err.error?.message || (this.ts.isRtl() ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.' : 'Invalid email or password.');
+        const msg = err.error?.message || (this.ts.t().auth.invalidEmailOrPassword);
         this.errorMessage.set(msg);
       }
     });

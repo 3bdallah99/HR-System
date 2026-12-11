@@ -35,7 +35,7 @@ import { TranslationService } from '../../core/services/translation.service';
             type="button"
             class="btn-close btn-close-white ms-2 m-auto"
             (click)="removeToast(toast.id)"
-            [attr.aria-label]="ts.t().common?.close || 'Close'"></button>
+            [attr.aria-label]="ts.t().common.close"></button>
         </div>
 
         <div class="toast-progress">
@@ -118,7 +118,7 @@ export class ToastContainerComponent {
   }
 
   getProgressClass(type: string): string {
-    return 'bg-white';
+    return 'bg-surface';
   }
 
   getIconClass(type: string): string {

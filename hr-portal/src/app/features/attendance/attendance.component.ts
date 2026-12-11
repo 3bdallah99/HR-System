@@ -7,6 +7,7 @@ import { AttendanceService } from '../../core/services/attendance.service';
 import { EmployeeService } from '../../core/services/employee.service';
 import { DepartmentService } from '../../core/services/department.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 import {
   UploadAttendanceSheetResult,
   AttendanceSummary,
@@ -18,7 +19,7 @@ import {
 @Component({
   selector: 'app-attendance',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AppDatePipe],
   providers: [DatePipe],
   template: `
     <div class="attendance-page" [dir]="ts.isRtl() ? 'rtl' : 'ltr'">
@@ -27,10 +28,10 @@ import {
         <div class="header-content">
           <h2 class="header-title">
             <i class="fas fa-calendar-check"></i>
-            <span>{{ ts.isRtl() ? 'سجلات الحضور والانصراف' : 'Attendance & Timesheets' }}</span>
+            <span>{{ ts.t().attendance.attendanceTimesheets }}</span>
           </h2>
           <p class="header-subtitle">
-            {{ ts.isRtl() ? 'إدارة الموقف اليومي المباشر والشيت الشهري الشامل لكافة الموظفين' : 'Manage live daily attendance and comprehensive monthly timesheets' }}
+            {{ ts.t().attendance.manageLiveDailyAttendance }}
           </p>
         </div>
         @if (authService.isHR()) {
@@ -39,17 +40,17 @@ import {
             <div class="btn-group position-relative">
               <button class="btn btn-outline-secondary" type="button" (click)="toggleTemplateMenu()">
                 <i class="fas fa-file-download me-1"></i>
-                <span>{{ ts.isRtl() ? 'تنزيل النموذج' : 'Download Template' }}</span>
+                <span>{{ ts.t().attendance.downloadTemplate }}</span>
               </button>
               @if (showTemplateMenu()) {
                 <div class="dropdown-menu show shadow-sm" [class.dropdown-menu-end]="!ts.isRtl()">
                   <button class="dropdown-item d-flex align-items-center gap-2" (click)="downloadTemplate('excel')">
                     <i class="fas fa-file-excel text-success"></i>
-                    <span>{{ ts.isRtl() ? 'نموذج إكسل (.xlsx)' : 'Excel Template (.xlsx)' }}</span>
+                    <span>{{ ts.t().attendance.downloadExcel }}</span>
                   </button>
                   <button class="dropdown-item d-flex align-items-center gap-2" (click)="downloadTemplate('csv')">
                     <i class="fas fa-file-csv text-primary"></i>
-                    <span>{{ ts.isRtl() ? 'نموذج CSV (.csv)' : 'CSV Template (.csv)' }}</span>
+                    <span>{{ ts.t().attendance.downloadCsv }}</span>
                   </button>
                 </div>
               }
@@ -58,7 +59,7 @@ import {
             <!-- Upload Sheet Button -->
             <button class="btn btn-primary" (click)="openUploadModal()">
               <i class="fas fa-cloud-upload-alt"></i>
-              <span>{{ ts.isRtl() ? 'رفع كشف الحضور' : 'Upload Sheet' }}</span>
+              <span>{{ ts.t().attendance.uploadSheet2 }}</span>
             </button>
           </div>
         }
@@ -66,24 +67,24 @@ import {
 
       <!-- Segmented View Tabs -->
       <div class="view-tabs-bar mb-4">
-        <div class="nav nav-pills d-inline-flex p-1 bg-light rounded-pill border shadow-sm">
+        <div class="nav nav-pills d-inline-flex p-1 bg-muted rounded-pill border shadow-sm">
           <button class="nav-link rounded-pill px-4 py-2 d-flex align-items-center gap-2"
                   [class.active]="activeTab() === 'daily'"
                   (click)="switchTab('daily')">
             <i class="fas fa-calendar-day"></i>
-            <span>{{ ts.isRtl() ? 'الموقف اليومي المباشر' : 'Daily Snapshot' }}</span>
+            <span>{{ ts.t().attendance.dailySnapshot }}</span>
           </button>
           <button class="nav-link rounded-pill px-4 py-2 d-flex align-items-center gap-2"
                   [class.active]="activeTab() === 'monthly'"
                   (click)="switchTab('monthly')">
             <i class="fas fa-th"></i>
-            <span>{{ ts.isRtl() ? 'الشيت الشبكي الشهري' : 'Monthly Matrix' }}</span>
+            <span>{{ ts.t().attendance.monthlyMatrix }}</span>
           </button>
           <button class="nav-link rounded-pill px-4 py-2 d-flex align-items-center gap-2"
                   [class.active]="activeTab() === 'employee'"
                   (click)="switchTab('employee')">
             <i class="fas fa-user-clock"></i>
-            <span>{{ ts.isRtl() ? 'كشف حساب موظف' : 'Employee Timesheet' }}</span>
+            <span>{{ ts.t().attendance.employeeTimesheet }}</span>
           </button>
         </div>
       </div>
@@ -93,15 +94,15 @@ import {
       <!-- =================================================================== -->
       @if (activeTab() === 'daily') {
         <!-- Date Navigator Bar -->
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 bg-white rounded-3 mb-4 border shadow-sm">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 p-3 bg-surface rounded-3 mb-4 border shadow-sm">
           <div class="d-flex align-items-center gap-2 flex-wrap">
-            <button class="btn btn-sm btn-outline-secondary px-3" (click)="navigateDay(-1)" [title]="ts.isRtl() ? 'اليوم السابق' : 'Previous Day'">
+            <button class="btn btn-sm btn-outline-secondary px-3" (click)="navigateDay(-1)" [title]="ts.t().attendance.previousDay">
               <i class="fas" [ngClass]="ts.isRtl() ? 'fa-chevron-right' : 'fa-chevron-left'"></i>
-              <span class="ms-1 d-none d-sm-inline">{{ ts.isRtl() ? 'السابق' : 'Prev' }}</span>
+              <span class="ms-1 d-none d-sm-inline">{{ ts.t().attendance.prev }}</span>
             </button>
 
             <div class="input-group input-group-sm" style="width: auto;">
-              <span class="input-group-text bg-light border-end-0">
+              <span class="input-group-text bg-muted border-end-0">
                 <i class="fas fa-calendar-alt text-primary"></i>
               </span>
               <input type="date" class="form-control border-start-0 ps-2"
@@ -110,21 +111,21 @@ import {
                      style="font-weight: 600; min-width: 140px;">
             </div>
 
-            <button class="btn btn-sm btn-outline-secondary px-3" (click)="navigateDay(1)" [title]="ts.isRtl() ? 'اليوم التالي' : 'Next Day'">
-              <span class="me-1 d-none d-sm-inline">{{ ts.isRtl() ? 'التالي' : 'Next' }}</span>
+            <button class="btn btn-sm btn-outline-secondary px-3" (click)="navigateDay(1)" [title]="ts.t().attendance.nextDay">
+              <span class="me-1 d-none d-sm-inline">{{ ts.t().common.next }}</span>
               <i class="fas" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
             </button>
 
             <button class="btn btn-sm btn-primary-subtle text-primary border px-3" (click)="goToToday()">
               <i class="fas fa-crosshairs me-1"></i>
-              {{ ts.isRtl() ? 'اليوم الحالي' : 'Today' }}
+              {{ ts.t().attendance.today }}
             </button>
           </div>
 
           <div class="d-flex align-items-center gap-3">
-            <span class="badge bg-light text-dark border p-2 font-monospace">
+            <span class="badge bg-muted text-strong border p-2 font-monospace">
               <i class="fas fa-clock text-secondary me-1"></i>
-              {{ selectedDate() | date:'fullDate' }}
+              {{ selectedDate() | appDate:'fullDate' }}
             </span>
           </div>
         </div>
@@ -133,7 +134,7 @@ import {
         <div class="hr-stats-grid mb-4">
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ ts.isRtl() ? 'حاضر في الموعد' : 'Present' }}</span>
+              <span class="stat-label">{{ ts.t().attendance.present }}</span>
               <span class="stat-value text-success">{{ stats().present }}</span>
             </div>
             <div class="stat-icon icon-success">
@@ -143,7 +144,7 @@ import {
 
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ ts.isRtl() ? 'متأخر' : 'Late' }}</span>
+              <span class="stat-label">{{ ts.t().attendance.late }}</span>
               <span class="stat-value text-warning">{{ stats().late }}</span>
             </div>
             <div class="stat-icon icon-warning">
@@ -153,7 +154,7 @@ import {
 
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ ts.isRtl() ? 'غائب' : 'Absent' }}</span>
+              <span class="stat-label">{{ ts.t().attendance.absent }}</span>
               <span class="stat-value text-danger">{{ stats().absent }}</span>
             </div>
             <div class="stat-icon icon-danger">
@@ -163,7 +164,7 @@ import {
 
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ ts.isRtl() ? 'في إجازة' : 'On Leave' }}</span>
+              <span class="stat-label">{{ ts.t().attendance.onLeave }}</span>
               <span class="stat-value text-info">{{ stats().onLeave }}</span>
             </div>
             <div class="stat-icon icon-info">
@@ -173,33 +174,33 @@ import {
         </div>
 
         <!-- Daily Filter Bar (Search by Employee / Status) -->
-        <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+        <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-surface">
           <div class="row g-3 align-items-end">
             <div class="col-md-5">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'بحث عن موظف' : 'Search Employee' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.searchEmployee }}</label>
               <div class="input-group">
-                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                <span class="input-group-text bg-muted border-end-0"><i class="fas fa-search text-muted"></i></span>
                 <input type="text" class="form-control border-start-0"
                        [(ngModel)]="dailySearchTerm"
-                       [placeholder]="ts.isRtl() ? 'اكتب اسم الموظف أو رقم البصمة...' : 'Type employee name or badge...'">
+                       [placeholder]="ts.t().attendance.typeEmployeeNameOr">
               </div>
             </div>
 
             <div class="col-md-4">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'تصفية حسب الحالة' : 'Filter by Status' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.filterByStatus }}</label>
               <select class="form-select" [(ngModel)]="filters.status" (change)="loadData(1)">
-                <option value="">{{ ts.isRtl() ? 'جميع الحالات' : 'All Statuses' }}</option>
-                <option value="Present">{{ ts.isRtl() ? 'حاضر' : 'Present' }}</option>
-                <option value="Late">{{ ts.isRtl() ? 'متأخر' : 'Late' }}</option>
-                <option value="Absent">{{ ts.isRtl() ? 'غائب' : 'Absent' }}</option>
-                <option value="OnLeave">{{ ts.isRtl() ? 'في إجازة' : 'On Leave' }}</option>
+                <option value="">{{ ts.t().attendance.allStatuses }}</option>
+                <option value="Present">{{ ts.t().attendance.present }}</option>
+                <option value="Late">{{ ts.t().attendance.late }}</option>
+                <option value="Absent">{{ ts.t().attendance.absent }}</option>
+                <option value="OnLeave">{{ ts.t().attendance.onLeave }}</option>
               </select>
             </div>
 
             <div class="col-md-3 d-flex gap-2">
               <button class="btn btn-outline-secondary w-100" (click)="resetFilters()">
                 <i class="fas fa-undo me-1"></i>
-                {{ ts.isRtl() ? 'إعادة ضبط' : 'Reset' }}
+                {{ ts.t().common.reset }}
               </button>
             </div>
           </div>
@@ -211,14 +212,14 @@ import {
             <table class="table hr-table align-middle mb-0">
               <thead>
                 <tr>
-                  <th>{{ ts.isRtl() ? 'الموظف' : 'Employee' }}</th>
-                  <th>{{ ts.isRtl() ? 'التاريخ' : 'Date' }}</th>
-                  <th>{{ ts.isRtl() ? 'وقت الدخول' : 'Clock In' }}</th>
-                  <th>{{ ts.isRtl() ? 'وقت الخروج' : 'Clock Out' }}</th>
-                  <th>{{ ts.isRtl() ? 'دقائق التأخير' : 'Late' }}</th>
-                  <th>{{ ts.isRtl() ? 'الحالة' : 'Status' }}</th>
-                  <th>{{ ts.isRtl() ? 'ملاحظات' : 'Note' }}</th>
-                  <th class="text-end">{{ ts.isRtl() ? 'إجراء' : 'Action' }}</th>
+                  <th>{{ ts.t().common.employee }}</th>
+                  <th>{{ ts.t().attendance.date }}</th>
+                  <th>{{ ts.t().attendance.clockIn }}</th>
+                  <th>{{ ts.t().attendance.clockOut }}</th>
+                  <th>{{ ts.t().attendance.late }}</th>
+                  <th>{{ ts.t().attendance.status }}</th>
+                  <th>{{ ts.t().attendance.note }}</th>
+                  <th class="text-end">{{ ts.t().attendance.action }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -226,23 +227,23 @@ import {
                   <tr>
                     <td colspan="8" class="text-center py-5">
                       <div class="spinner-border text-primary" role="status"></div>
-                      <div class="text-muted mt-2">{{ ts.isRtl() ? 'جاري تحميل الحضور...' : 'Loading attendance...' }}</div>
+                      <div class="text-muted mt-2">{{ ts.t().attendance.loadingAttendance }}</div>
                     </td>
                   </tr>
                 } @else if (filteredDailyItems().length === 0) {
                   <tr>
                     <td colspan="8" class="text-center py-5 text-muted">
                       <i class="fas fa-calendar-times fs-1 text-secondary opacity-50 mb-3 d-block"></i>
-                      <div class="fw-bold">{{ ts.isRtl() ? 'لا توجد سجلات حضور مسجلة لهذا اليوم' : 'No attendance records found for this date' }}</div>
-                      <div class="small mt-1">{{ ts.isRtl() ? 'يمكنك رفع كشف البصمة أو تسجيل الحضور يدوياً' : 'You can upload biometric sheet or create manual records' }}</div>
+                      <div class="fw-bold">{{ ts.t().attendance.noAttendanceRecordsFound }}</div>
+                      <div class="small mt-1">{{ ts.t().attendance.youCanUploadBiometric }}</div>
                     </td>
                   </tr>
                 } @else {
                   @for (item of filteredDailyItems(); track item.id) {
                     <tr>
                       <td>
-                        <div class="fw-semibold text-dark">
-                          {{ item.employeeName || (ts.isRtl() ? 'موظف #' + item.employeeId : 'Employee #' + item.employeeId) }}
+                        <div class="fw-semibold text-strong">
+                          {{ item.employeeName || (ts.t().common.employee + ' #' + item.employeeId) }}
                         </div>
                         @if (item.badgeNumber) {
                           <div class="small text-muted font-monospace d-inline-flex align-items-center gap-1">
@@ -251,11 +252,11 @@ import {
                           </div>
                         }
                       </td>
-                      <td class="text-nowrap font-monospace">{{ item.date | date:'yyyy-MM-dd' }}</td>
+                      <td class="text-nowrap font-monospace">{{ item.date | appDate:'yyyy-MM-dd' }}</td>
                       <td>
                         @if (item.clockIn) {
                           <span class="text-success text-nowrap font-monospace fw-semibold">
-                            <i class="fas fa-arrow-down me-1"></i>{{ item.clockIn | date:'shortTime' }}
+                            <i class="fas fa-arrow-down me-1"></i>{{ item.clockIn | appDate:'shortTime' }}
                           </span>
                         } @else {
                           <span class="text-muted">-</span>
@@ -264,7 +265,7 @@ import {
                       <td>
                         @if (item.clockOut) {
                           <span class="text-danger text-nowrap font-monospace fw-semibold">
-                            <i class="fas fa-arrow-up me-1"></i>{{ item.clockOut | date:'shortTime' }}
+                            <i class="fas fa-arrow-up me-1"></i>{{ item.clockOut | appDate:'shortTime' }}
                           </span>
                         } @else {
                           <span class="text-muted">-</span>
@@ -273,7 +274,7 @@ import {
                       <td>
                         @if (item.lateMinutes && item.lateMinutes > 0) {
                           <span class="badge bg-warning-subtle text-warning fw-semibold font-monospace">
-                            <i class="fas fa-clock me-1"></i>{{ item.lateMinutes }} {{ ts.isRtl() ? 'دقيقة' : 'min' }}
+                            <i class="fas fa-clock me-1"></i>{{ item.lateMinutes }} {{ ts.t().attendance.min }}
                           </span>
                         } @else {
                           <span class="text-muted">-</span>
@@ -282,19 +283,19 @@ import {
                       <td>
                         @switch (resolveItemStatus(item)) {
                           @case ('onLeave') {
-                            <span class="hr-badge badge-info"><i class="fas fa-plane-departure"></i> {{ ts.isRtl() ? 'في إجازة' : 'On Leave' }}</span>
+                            <span class="hr-badge badge-info"><i class="fas fa-plane-departure"></i> {{ ts.t().attendance.onLeave }}</span>
                           }
                           @case ('weekend') {
-                            <span class="hr-badge badge-neutral"><i class="fas fa-couch"></i> {{ ts.isRtl() ? 'عطلة أسبوعية' : 'Weekend' }}</span>
+                            <span class="hr-badge badge-neutral"><i class="fas fa-couch"></i> {{ ts.t().attendance.weekend }}</span>
                           }
                           @case ('present') {
-                            <span class="hr-badge badge-success"><i class="fas fa-check-circle"></i> {{ ts.isRtl() ? 'حاضر' : 'Present' }}</span>
+                            <span class="hr-badge badge-success"><i class="fas fa-check-circle"></i> {{ ts.t().attendance.present }}</span>
                           }
                           @case ('late') {
-                            <span class="hr-badge badge-warning"><i class="fas fa-clock"></i> {{ ts.isRtl() ? 'متأخر' : 'Late' }}</span>
+                            <span class="hr-badge badge-warning"><i class="fas fa-clock"></i> {{ ts.t().attendance.late }}</span>
                           }
                           @default {
-                            <span class="hr-badge badge-danger"><i class="fas fa-times-circle"></i> {{ ts.isRtl() ? 'غائب' : 'Absent' }}</span>
+                            <span class="hr-badge badge-danger"><i class="fas fa-times-circle"></i> {{ ts.t().attendance.absent }}</span>
                           }
                         }
                       </td>
@@ -308,7 +309,7 @@ import {
                       <td class="text-end">
                         <button class="btn btn-sm btn-outline-primary"
                                 (click)="drillDownEmployee(item.employeeId)"
-                                [title]="ts.isRtl() ? 'عرض كشف حساب الموظف' : 'View Employee Timesheet'">
+                                [title]="ts.t().attendance.viewEmployeeTimesheet">
                           <i class="fas fa-user-clock"></i>
                         </button>
                       </td>
@@ -319,14 +320,14 @@ import {
             </table>
           </div>
 
-          <div class="card-footer bg-white border-top py-3 px-4">
+          <div class="card-footer bg-surface border-top py-3 px-4">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
               <span class="text-muted small">
-                {{ ts.isRtl() ? 'عدد السجلات المعروضة لهذا اليوم:' : 'Showing records for today:' }}
+                {{ ts.t().attendance.showingRecordsForToday }}
                 <strong>{{ filteredDailyItems().length }}</strong>
               </span>
               <div class="d-flex align-items-center gap-2">
-                <span class="text-muted small">{{ ts.isRtl() ? 'صفحة' : 'Page' }} {{ page() }}</span>
+                <span class="text-muted small">{{ ts.t().attendance.page }} {{ page() }}</span>
                 <button class="btn btn-sm btn-outline-secondary" [disabled]="page() === 1" (click)="loadData(page() - 1)">
                   <i class="fas" [ngClass]="ts.isRtl() ? 'fa-chevron-right' : 'fa-chevron-left'"></i>
                 </button>
@@ -344,11 +345,11 @@ import {
       <!-- =================================================================== -->
       @if (activeTab() === 'monthly') {
         <!-- Monthly Controls Filter Bar -->
-        <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+        <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-surface">
           <div class="row g-3 align-items-end">
             <!-- Year Selector -->
             <div class="col-md-2 col-6">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'السنة' : 'Year' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.year }}</label>
               <select class="form-select" [(ngModel)]="matrixYear">
                 <option [value]="2025">2025</option>
                 <option [value]="2026">2026</option>
@@ -358,7 +359,7 @@ import {
 
             <!-- Month Selector -->
             <div class="col-md-3 col-6">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'الشهر' : 'Month' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.month }}</label>
               <select class="form-select" [(ngModel)]="matrixMonth">
                 @for (m of monthsList; track m.value) {
                   <option [value]="m.value">{{ ts.isRtl() ? m.nameAr : m.nameEn }}</option>
@@ -368,9 +369,9 @@ import {
 
             <!-- Department Selector -->
             <div class="col-md-3 col-12">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'القسم' : 'Department' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.department }}</label>
               <select class="form-select" [(ngModel)]="matrixDeptId">
-                <option [ngValue]="undefined">{{ ts.isRtl() ? 'كافة الأقسام' : 'All Departments' }}</option>
+                <option [ngValue]="undefined">{{ ts.t().attendance.allDepartments }}</option>
                 @for (dept of departments(); track dept.id) {
                   <option [ngValue]="dept.id">{{ dept.name }}</option>
                 }
@@ -379,13 +380,13 @@ import {
 
             <!-- Cycle Toggle -->
             <div class="col-md-2 col-6">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'نطاق الدورة' : 'Cycle Range' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.cycleRange }}</label>
               <button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-1"
                       [class.btn-primary]="isPayrollCycle()"
                       [class.text-white]="isPayrollCycle()"
                       (click)="togglePayrollCycle()">
                 <i class="fas fa-sync-alt"></i>
-                <span class="small">{{ isPayrollCycle() ? (ts.isRtl() ? 'دورة رواتب (26-25)' : 'Payroll Cycle (26-25)') : (ts.isRtl() ? 'شهر تقويمي (1-31)' : 'Calendar Month') }}</span>
+                <span class="small">{{ isPayrollCycle() ? (ts.t().attendance.payrollCycle2625) : (ts.t().attendance.calendarMonth) }}</span>
               </button>
             </div>
 
@@ -397,57 +398,57 @@ import {
                 } @else {
                   <i class="fas fa-search me-1"></i>
                 }
-                {{ ts.isRtl() ? 'عرض الشيت' : 'Load Matrix' }}
+                {{ ts.t().attendance.loadMatrix }}
               </button>
             </div>
           </div>
         </div>
 
         @if (matrixLoading()) {
-          <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white mb-4">
+          <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-surface mb-4">
             <div class="spinner-border text-primary mx-auto mb-3" role="status"></div>
-            <h6 class="fw-bold">{{ ts.isRtl() ? 'جاري بناء مصفوفة دوام الموظفين...' : 'Generating monthly attendance matrix...' }}</h6>
-            <p class="text-muted small mb-0">{{ ts.isRtl() ? 'يتم تجميع كافة السجلات والإجازات وعطلات نهاية الأسبوع' : 'Aggregating records, leaves, and weekends for all active employees' }}</p>
+            <h6 class="fw-bold">{{ ts.t().attendance.generatingMonthlyAttendanceMatrix }}</h6>
+            <p class="text-muted small mb-0">{{ ts.t().attendance.aggregatingRecordsLeavesAnd }}</p>
           </div>
         } @else {
           @if (matrixData(); as matrix) {
           <!-- Matrix Summary Metrics -->
           <div class="row g-3 mb-4">
             <div class="col-md-3 col-6">
-              <div class="p-3 bg-white rounded-4 border shadow-sm d-flex align-items-center gap-3">
+              <div class="p-3 bg-surface rounded-4 border shadow-sm d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 bg-primary-subtle text-primary fs-4"><i class="fas fa-users"></i></div>
                 <div>
-                  <div class="small text-muted">{{ ts.isRtl() ? 'إجمالي الموظفين' : 'Total Employees' }}</div>
-                  <div class="fs-4 fw-bold text-dark">{{ matrix.summary.totalEmployees }}</div>
+                  <div class="small text-muted">{{ ts.t().attendance.totalEmployees }}</div>
+                  <div class="fs-4 fw-bold text-strong">{{ matrix.summary.totalEmployees }}</div>
                 </div>
               </div>
             </div>
 
             <div class="col-md-3 col-6">
-              <div class="p-3 bg-white rounded-4 border shadow-sm d-flex align-items-center gap-3">
+              <div class="p-3 bg-surface rounded-4 border shadow-sm d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 bg-success-subtle text-success fs-4"><i class="fas fa-user-check"></i></div>
                 <div>
-                  <div class="small text-muted">{{ ts.isRtl() ? 'أيام الحضور' : 'Present Days' }}</div>
+                  <div class="small text-muted">{{ ts.t().attendance.presentDays }}</div>
                   <div class="fs-4 fw-bold text-success">{{ matrix.summary.totalPresentDays }}</div>
                 </div>
               </div>
             </div>
 
             <div class="col-md-3 col-6">
-              <div class="p-3 bg-white rounded-4 border shadow-sm d-flex align-items-center gap-3">
+              <div class="p-3 bg-surface rounded-4 border shadow-sm d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 bg-warning-subtle text-warning fs-4"><i class="fas fa-user-clock"></i></div>
                 <div>
-                  <div class="small text-muted">{{ ts.isRtl() ? 'دقائق التأخير' : 'Late Minutes' }}</div>
-                  <div class="fs-4 fw-bold text-warning">{{ matrix.summary.totalLateMinutes }} <span class="small font-monospace">{{ ts.isRtl() ? 'د' : 'm' }}</span></div>
+                  <div class="small text-muted">{{ ts.t().attendance.lateMinutes }}</div>
+                  <div class="fs-4 fw-bold text-warning">{{ matrix.summary.totalLateMinutes }} <span class="small font-monospace">{{ ts.t().attendance.m }}</span></div>
                 </div>
               </div>
             </div>
 
             <div class="col-md-3 col-6">
-              <div class="p-3 bg-white rounded-4 border shadow-sm d-flex align-items-center gap-3">
+              <div class="p-3 bg-surface rounded-4 border shadow-sm d-flex align-items-center gap-3">
                 <div class="rounded-circle p-3 bg-danger-subtle text-danger fs-4"><i class="fas fa-user-times"></i></div>
                 <div>
-                  <div class="small text-muted">{{ ts.isRtl() ? 'أيام الغياب' : 'Absent Days' }}</div>
+                  <div class="small text-muted">{{ ts.t().attendance.absentDays }}</div>
                   <div class="fs-4 fw-bold text-danger">{{ matrix.summary.totalAbsentDays }}</div>
                 </div>
               </div>
@@ -455,25 +456,25 @@ import {
           </div>
 
           <!-- The Matrix Table with Sticky Column -->
-          <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-surface">
             <div class="p-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div class="d-flex align-items-center gap-2">
-                <h6 class="fw-bold mb-0 text-dark">
+                <h6 class="fw-bold mb-0 text-strong">
                   <i class="fas fa-table text-primary me-1"></i>
-                  <span>{{ ts.isRtl() ? 'مصفوفة دوام الموظفين للشهر' : 'Monthly Timesheet Grid' }}</span>
+                  <span>{{ ts.t().attendance.monthlyTimesheetGrid }}</span>
                 </h6>
-                <span class="badge bg-light text-muted border font-monospace">
+                <span class="badge bg-muted text-muted border font-monospace">
                   {{ matrix.startDate }} &rarr; {{ matrix.endDate }}
                 </span>
               </div>
 
               <!-- Legend -->
               <div class="d-flex align-items-center gap-3 flex-wrap small text-muted">
-                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-success text-white">P</span> {{ ts.isRtl() ? 'حاضر' : 'Present' }}</span>
-                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-warning text-dark">L</span> {{ ts.isRtl() ? 'متأخر' : 'Late' }}</span>
-                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-danger text-white">A</span> {{ ts.isRtl() ? 'غياب' : 'Absent' }}</span>
-                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-info text-white">OL</span> {{ ts.isRtl() ? 'إجازة' : 'Leave' }}</span>
-                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-secondary-subtle text-secondary">W</span> {{ ts.isRtl() ? 'عطلة' : 'Weekend' }}</span>
+                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-success text-white">P</span> {{ ts.t().attendance.present }}</span>
+                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-warning text-dark">L</span> {{ ts.t().attendance.late }}</span>
+                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-danger text-white">A</span> {{ ts.t().attendance.absent }}</span>
+                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-info text-white">OL</span> {{ ts.t().attendance.leave }}</span>
+                <span class="d-inline-flex align-items-center gap-1"><span class="badge-mini bg-secondary-subtle text-secondary">W</span> {{ ts.t().attendance.weekend }}</span>
               </div>
             </div>
 
@@ -481,8 +482,8 @@ import {
               <table class="table matrix-table table-bordered mb-0">
                 <thead>
                   <tr>
-                    <th class="sticky-col-header employee-col bg-light">
-                      {{ ts.isRtl() ? 'الموظف' : 'Employee' }}
+                    <th class="sticky-col-header employee-col bg-muted">
+                      {{ ts.t().common.employee }}
                     </th>
                     @for (day of matrix.days; track day.dateString) {
                       <th class="text-center day-col" [class.weekend-col]="day.isWeekend">
@@ -490,15 +491,15 @@ import {
                         <div class="fw-bold">{{ day.dayNumber }}</div>
                       </th>
                     }
-                    <th class="summary-col bg-light text-center">{{ ts.isRtl() ? 'حضور' : 'Present' }}</th>
-                    <th class="summary-col bg-light text-center">{{ ts.isRtl() ? 'تأخير' : 'Late (m)' }}</th>
-                    <th class="summary-col bg-light text-center">{{ ts.isRtl() ? 'غياب' : 'Absent' }}</th>
+                    <th class="summary-col bg-muted text-center">{{ ts.t().attendance.present }}</th>
+                    <th class="summary-col bg-muted text-center">{{ ts.t().attendance.lateM }}</th>
+                    <th class="summary-col bg-muted text-center">{{ ts.t().attendance.absent }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (emp of matrix.employees; track emp.employeeId) {
                     <tr>
-                      <td class="sticky-col employee-cell bg-white">
+                      <td class="sticky-col employee-cell bg-surface">
                         <div class="d-flex align-items-center justify-content-between">
                           <div class="text-truncate cursor-pointer" (click)="drillDownEmployee(emp.employeeId)">
                             <div class="fw-bold text-primary hover-underline text-truncate">{{ emp.employeeName }}</div>
@@ -518,16 +519,16 @@ import {
                           @if (statusObj) {
                             @switch (statusObj.status) {
                               @case ('Present') {
-                                <span class="badge-mini bg-success text-white" [title]="'حاضر: ' + (statusObj.clockIn ? (statusObj.clockIn | date:'shortTime') : '')">P</span>
+                                <span class="badge-mini bg-success text-white" [title]="ts.t().attendance.presentAt + (statusObj.clockIn ? (statusObj.clockIn | appDate:'shortTime') : '')">P</span>
                               }
                               @case ('Late') {
-                                <span class="badge-mini bg-warning text-dark font-monospace" [title]="'تأخير ' + statusObj.lateMinutes + ' دقيقة'">L</span>
+                                <span class="badge-mini bg-warning text-dark font-monospace" [title]="ts.t().attendance.lateBy + statusObj.lateMinutes + ts.t().attendance.minutes">L</span>
                               }
                               @case ('Absent') {
-                                <span class="badge-mini bg-danger text-white" title="غياب">A</span>
+                                <span class="badge-mini bg-danger text-white" [title]="ts.t().attendance.absent">A</span>
                               }
                               @case ('OnLeave') {
-                                <span class="badge-mini bg-info text-white" title="إجازة معتمدة">OL</span>
+                                <span class="badge-mini bg-info text-white" [title]="ts.t().attendance.approvedLeave">OL</span>
                               }
                               @case ('Weekend') {
                                 <span class="badge-mini text-muted opacity-50">W</span>
@@ -570,12 +571,12 @@ import {
       <!-- =================================================================== -->
       @if (activeTab() === 'employee') {
         <!-- Employee Select & Month Filter Bar -->
-        <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+        <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-surface">
           <div class="row g-3 align-items-end">
             <div class="col-md-5">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'اختر الموظف' : 'Select Employee' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.selectEmployee }}</label>
               <select class="form-select" [(ngModel)]="drillEmployeeId" (change)="loadEmployeeTimesheet()">
-                <option [ngValue]="undefined">{{ ts.isRtl() ? 'اختر موظفاً...' : 'Select employee...' }}</option>
+                <option [ngValue]="undefined">{{ ts.t().attendance.selectEmployee2 }}</option>
                 @for (emp of employees(); track emp.id) {
                   <option [ngValue]="emp.id">
                     {{ emp.firstName }} {{ emp.lastName }} {{ emp.badgeNumber ? '(' + emp.badgeNumber + ')' : '(#' + emp.id + ')' }}
@@ -585,7 +586,7 @@ import {
             </div>
 
             <div class="col-md-3">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'الشهر' : 'Month' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.month }}</label>
               <select class="form-select" [(ngModel)]="drillMonth" (change)="loadEmployeeTimesheet()">
                 @for (m of monthsList; track m.value) {
                   <option [value]="m.value">{{ ts.isRtl() ? m.nameAr : m.nameEn }}</option>
@@ -594,7 +595,7 @@ import {
             </div>
 
             <div class="col-md-2">
-              <label class="form-label small fw-semibold text-muted">{{ ts.isRtl() ? 'السنة' : 'Year' }}</label>
+              <label class="form-label small fw-semibold text-muted">{{ ts.t().attendance.year }}</label>
               <select class="form-select" [(ngModel)]="drillYear" (change)="loadEmployeeTimesheet()">
                 <option [value]="2025">2025</option>
                 <option [value]="2026">2026</option>
@@ -605,52 +606,52 @@ import {
             <div class="col-md-2">
               <button class="btn btn-primary w-100" (click)="loadEmployeeTimesheet()" [disabled]="!drillEmployeeId">
                 <i class="fas fa-sync-alt me-1"></i>
-                {{ ts.isRtl() ? 'تحديث' : 'Refresh' }}
+                {{ ts.t().attendance.refresh }}
               </button>
             </div>
           </div>
         </div>
 
         @if (!drillEmployeeId) {
-          <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-white mb-4">
+          <div class="card border-0 shadow-sm rounded-4 p-5 text-center bg-surface mb-4">
             <i class="fas fa-user-clock fs-1 text-primary opacity-50 mb-3 d-block"></i>
-            <h5 class="fw-bold">{{ ts.isRtl() ? 'الرجاء اختيار موظف لعرض كشف الحضور الخاص به' : 'Please select an employee to view their detailed timesheet' }}</h5>
-            <p class="text-muted small mb-0">{{ ts.isRtl() ? 'يمكنك الاختيار من القائمة أعلاه أو النقر على اسم أي موظف في الشيت الشبكي' : 'Select from dropdown above or click employee name in the matrix' }}</p>
+            <h5 class="fw-bold">{{ ts.t().attendance.pleaseSelectAnEmployee }}</h5>
+            <p class="text-muted small mb-0">{{ ts.t().attendance.selectFromDropdownAbove }}</p>
           </div>
         } @else {
           <!-- Tardiness Summary Card -->
           @if (tardinessSummary(); as tardiness) {
-            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white border-start border-4 border-warning">
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-surface border-start border-4 border-warning">
               <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                 <div>
-                  <h5 class="fw-bold mb-1 text-dark">
+                  <h5 class="fw-bold mb-1 text-strong">
                     <i class="fas fa-clock text-warning me-2"></i>
-                    <span>{{ ts.isRtl() ? 'موقف التأخير الشهري للموظف:' : 'Monthly Tardiness Breakdown:' }} {{ tardiness.employeeName }}</span>
+                    <span>{{ ts.t().attendance.monthlyTardinessBreakdown }} {{ tardiness.employeeName }}</span>
                   </h5>
                   <p class="text-muted small mb-0 font-monospace">
-                    {{ ts.isRtl() ? 'دورة الرواتب لشهر' : 'Payroll cycle for' }} {{ tardiness.month }} / {{ tardiness.year }}
+                    {{ ts.t().attendance.payrollCycleFor }} {{ tardiness.month }} / {{ tardiness.year }}
                   </p>
                 </div>
 
                 <div class="d-flex align-items-center gap-4 flex-wrap">
                   <div class="text-center">
-                    <div class="small text-muted">{{ ts.isRtl() ? 'الحد المسموح مجاناً' : 'Monthly Allowance' }}</div>
-                    <div class="fs-5 fw-bold text-success">{{ tardiness.allowedMinutes }} <span class="small font-monospace">{{ ts.isRtl() ? 'دقيقة' : 'min' }}</span></div>
+                    <div class="small text-muted">{{ ts.t().attendance.monthlyAllowance }}</div>
+                    <div class="fs-5 fw-bold text-success">{{ tardiness.allowedMinutes }} <span class="small font-monospace">{{ ts.t().attendance.min }}</span></div>
                   </div>
 
                   <div class="text-center">
-                    <div class="small text-muted">{{ ts.isRtl() ? 'إجمالي التأخير الفعلي' : 'Total Late' }}</div>
-                    <div class="fs-5 fw-bold text-warning">{{ tardiness.totalLateMinutes }} <span class="small font-monospace">{{ ts.isRtl() ? 'دقيقة' : 'min' }}</span></div>
+                    <div class="small text-muted">{{ ts.t().attendance.totalLate }}</div>
+                    <div class="fs-5 fw-bold text-warning">{{ tardiness.totalLateMinutes }} <span class="small font-monospace">{{ ts.t().attendance.min }}</span></div>
                   </div>
 
                   <div class="text-center">
-                    <div class="small text-muted">{{ ts.isRtl() ? 'خاضع للخصم المالي' : 'Deductible Late' }}</div>
-                    <div class="fs-5 fw-bold text-danger">{{ tardiness.deductibleMinutes }} <span class="small font-monospace">{{ ts.isRtl() ? 'دقيقة' : 'min' }}</span></div>
+                    <div class="small text-muted">{{ ts.t().attendance.deductibleLate }}</div>
+                    <div class="fs-5 fw-bold text-danger">{{ tardiness.deductibleMinutes }} <span class="small font-monospace">{{ ts.t().attendance.min }}</span></div>
                   </div>
 
                   <div class="text-center">
-                    <div class="small text-muted">{{ ts.isRtl() ? 'مرات التأخير' : 'Occurrences' }}</div>
-                    <div class="fs-5 fw-bold text-dark">{{ tardiness.lateOccurrences }}</div>
+                    <div class="small text-muted">{{ ts.t().attendance.occurrences }}</div>
+                    <div class="fs-5 fw-bold text-strong">{{ tardiness.lateOccurrences }}</div>
                   </div>
                 </div>
               </div>
@@ -658,14 +659,14 @@ import {
           }
 
           <!-- Employee Individual Daily Timeline Table -->
-          <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-surface">
             <div class="p-3 border-bottom d-flex align-items-center justify-content-between">
-              <h6 class="fw-bold mb-0 text-dark">
+              <h6 class="fw-bold mb-0 text-strong">
                 <i class="fas fa-list text-primary me-2"></i>
-                <span>{{ ts.isRtl() ? 'حركات الحضور والانصراف للموظف' : 'Employee Daily Attendance Records' }}</span>
+                <span>{{ ts.t().attendance.employeeDailyAttendanceRecords }}</span>
               </h6>
-              <span class="badge bg-light text-muted border font-monospace">
-                {{ employeeRecords().length }} {{ ts.isRtl() ? 'سجل' : 'records' }}
+              <span class="badge bg-muted text-muted border font-monospace">
+                {{ employeeRecords().length }} {{ ts.t().attendance.records }}
               </span>
             </div>
 
@@ -673,12 +674,12 @@ import {
               <table class="table hr-table align-middle mb-0">
                 <thead>
                   <tr>
-                    <th>{{ ts.isRtl() ? 'اليوم والتاريخ' : 'Date' }}</th>
-                    <th>{{ ts.isRtl() ? 'وقت الدخول' : 'Clock In' }}</th>
-                    <th>{{ ts.isRtl() ? 'وقت الخروج' : 'Clock Out' }}</th>
-                    <th>{{ ts.isRtl() ? 'دقائق التأخير' : 'Late Minutes' }}</th>
-                    <th>{{ ts.isRtl() ? 'الحالة' : 'Status' }}</th>
-                    <th>{{ ts.isRtl() ? 'الملاحظات' : 'Note' }}</th>
+                    <th>{{ ts.t().attendance.date }}</th>
+                    <th>{{ ts.t().attendance.clockIn }}</th>
+                    <th>{{ ts.t().attendance.clockOut }}</th>
+                    <th>{{ ts.t().attendance.lateMinutes }}</th>
+                    <th>{{ ts.t().attendance.status }}</th>
+                    <th>{{ ts.t().attendance.note }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -686,17 +687,17 @@ import {
                     <tr>
                       <td colspan="6" class="text-center py-5 text-muted">
                         <i class="fas fa-inbox fs-2 text-secondary opacity-50 mb-2 d-block"></i>
-                        {{ ts.isRtl() ? 'لا توجد سجلات مسجلة لهذا الموظف في هذا الشهر' : 'No attendance logs for this employee in this month' }}
+                        {{ ts.t().attendance.noAttendanceLogsFor }}
                       </td>
                     </tr>
                   } @else {
                     @for (rec of employeeRecords(); track rec.id) {
                       <tr>
-                        <td class="fw-bold font-monospace text-dark">{{ rec.date | date:'yyyy-MM-dd' }}</td>
+                        <td class="fw-bold font-monospace text-strong">{{ rec.date | appDate:'yyyy-MM-dd' }}</td>
                         <td>
                           @if (rec.clockIn) {
                             <span class="text-success font-monospace fw-semibold">
-                              <i class="fas fa-arrow-down me-1"></i>{{ rec.clockIn | date:'shortTime' }}
+                              <i class="fas fa-arrow-down me-1"></i>{{ rec.clockIn | appDate:'shortTime' }}
                             </span>
                           } @else {
                             <span class="text-muted">-</span>
@@ -705,7 +706,7 @@ import {
                         <td>
                           @if (rec.clockOut) {
                             <span class="text-danger font-monospace fw-semibold">
-                              <i class="fas fa-arrow-up me-1"></i>{{ rec.clockOut | date:'shortTime' }}
+                              <i class="fas fa-arrow-up me-1"></i>{{ rec.clockOut | appDate:'shortTime' }}
                             </span>
                           } @else {
                             <span class="text-muted">-</span>
@@ -714,7 +715,7 @@ import {
                         <td>
                           @if (rec.lateMinutes && rec.lateMinutes > 0) {
                             <span class="badge bg-warning-subtle text-warning fw-semibold font-monospace">
-                              {{ rec.lateMinutes }} {{ ts.isRtl() ? 'دقيقة' : 'min' }}
+                              {{ rec.lateMinutes }} {{ ts.t().attendance.min }}
                             </span>
                           } @else {
                             <span class="text-muted">-</span>
@@ -723,16 +724,16 @@ import {
                         <td>
                           @switch (resolveItemStatus(rec)) {
                             @case ('present') {
-                              <span class="hr-badge badge-success"><i class="fas fa-check-circle"></i> {{ ts.isRtl() ? 'حاضر' : 'Present' }}</span>
+                              <span class="hr-badge badge-success"><i class="fas fa-check-circle"></i> {{ ts.t().attendance.present }}</span>
                             }
                             @case ('late') {
-                              <span class="hr-badge badge-warning"><i class="fas fa-clock"></i> {{ ts.isRtl() ? 'متأخر' : 'Late' }}</span>
+                              <span class="hr-badge badge-warning"><i class="fas fa-clock"></i> {{ ts.t().attendance.late }}</span>
                             }
                             @case ('onLeave') {
-                              <span class="hr-badge badge-info"><i class="fas fa-plane-departure"></i> {{ ts.isRtl() ? 'في إجازة' : 'On Leave' }}</span>
+                              <span class="hr-badge badge-info"><i class="fas fa-plane-departure"></i> {{ ts.t().attendance.onLeave }}</span>
                             }
                             @default {
-                              <span class="hr-badge badge-danger"><i class="fas fa-times-circle"></i> {{ ts.isRtl() ? 'غائب' : 'Absent' }}</span>
+                              <span class="hr-badge badge-danger"><i class="fas fa-times-circle"></i> {{ ts.t().attendance.absent }}</span>
                             }
                           }
                         </td>
@@ -755,10 +756,10 @@ import {
         <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" (click)="onBackdropClick($event)">
           <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-              <div class="modal-header bg-light border-0 py-3 px-4">
+              <div class="modal-header bg-muted border-0 py-3 px-4">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0">
                   <i class="fas fa-file-excel text-success fs-4"></i>
-                  {{ ts.isRtl() ? 'رفع ومعالجة كشف الحضور' : 'Upload & Process Attendance Sheet' }}
+                  {{ ts.t().attendance.uploadModalTitle }}
                 </h5>
                 <button type="button" class="btn-close" (click)="closeUploadModal()" aria-label="Close"></button>
               </div>
@@ -774,18 +775,18 @@ import {
                   <input #fileInput type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt,.dat" class="d-none" (change)="onFileSelected($event)">
                   <div class="py-3">
                     <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
-                    <h6 class="fw-bold mb-1">{{ ts.isRtl() ? 'اسحب كشف الحضور وأفلته هنا أو انقر للاختيار' : 'Drag & drop attendance sheet here or click to browse' }}</h6>
-                    <p class="text-muted small mb-0">{{ ts.isRtl() ? 'الصيغ المدعومة: Excel (.xlsx, .xls, .xlsb)، CSV (.csv)، أو سجلات البصمة (.txt, .dat)' : 'Supported formats: Excel (.xlsx, .xls, .xlsb), CSV (.csv), or Biometric log files (.txt, .dat)' }}</p>
+                    <h6 class="fw-bold mb-1">{{ ts.t().attendance.dragDropText }}</h6>
+                    <p class="text-muted small mb-0">{{ ts.t().attendance.supportedFormats }}</p>
                   </div>
                 </div>
 
                 <!-- Selected File Display -->
                 @if (selectedFile()) {
-                  <div class="selected-file-card d-flex align-items-center justify-content-between p-3 rounded-3 bg-light mb-3">
+                  <div class="selected-file-card d-flex align-items-center justify-content-between p-3 rounded-3 bg-muted mb-3">
                     <div class="d-flex align-items-center gap-3">
                       <i class="fas fs-3" [ngClass]="selectedFile()?.name?.endsWith('.csv') ? 'fa-file-csv text-primary' : 'fa-file-excel text-success'"></i>
                       <div>
-                        <div class="fw-bold text-dark">{{ selectedFile()?.name }}</div>
+                        <div class="fw-bold text-strong">{{ selectedFile()?.name }}</div>
                         <div class="text-muted small">{{ formatFileSize(selectedFile()?.size || 0) }}</div>
                       </div>
                     </div>
@@ -805,40 +806,40 @@ import {
 
                     <div class="row g-2 mb-3">
                       <div class="col-3">
-                        <div class="p-2 text-center rounded bg-light">
-                          <div class="small text-muted">{{ ts.isRtl() ? 'الإجمالي' : 'Total' }}</div>
-                          <div class="fs-5 fw-bold text-dark">{{ res.totalRows }}</div>
+                        <div class="p-2 text-center rounded bg-muted">
+                          <div class="small text-muted">{{ ts.t().attendance.total }}</div>
+                          <div class="fs-5 fw-bold text-strong">{{ res.totalRows }}</div>
                         </div>
                       </div>
                       <div class="col-3">
                         <div class="p-2 text-center rounded bg-success-subtle">
-                          <div class="small text-success">{{ ts.isRtl() ? 'تم إنشاؤها' : 'Created' }}</div>
+                          <div class="small text-success">{{ ts.t().attendance.created }}</div>
                           <div class="fs-5 fw-bold text-success">{{ res.createdCount }}</div>
                         </div>
                       </div>
                       <div class="col-3">
                         <div class="p-2 text-center rounded bg-info-subtle">
-                          <div class="small text-info">{{ ts.isRtl() ? 'تم تحديثها' : 'Updated' }}</div>
+                          <div class="small text-info">{{ ts.t().attendance.updated }}</div>
                           <div class="fs-5 fw-bold text-info">{{ res.updatedCount }}</div>
                         </div>
                       </div>
                       <div class="col-3">
                         <div class="p-2 text-center rounded bg-danger-subtle">
-                          <div class="small text-danger">{{ ts.isRtl() ? 'فشلت' : 'Failed' }}</div>
+                          <div class="small text-danger">{{ ts.t().attendance.failed }}</div>
                           <div class="fs-5 fw-bold text-danger">{{ res.failedCount }}</div>
                         </div>
                       </div>
                     </div>
 
                     @if (res.errors && res.errors.length > 0) {
-                      <div class="card border-0 bg-light p-3">
+                      <div class="card border-0 bg-muted p-3">
                         <h6 class="fw-bold text-danger mb-2">
                           <i class="fas fa-exclamation-triangle me-1"></i>
-                          {{ ts.isRtl() ? 'تفاصيل الأخطاء والتحذيرات' : 'Errors & Warnings' }} ({{ res.errors.length }})
+                          {{ ts.t().attendance.errorDetails }} ({{ res.errors.length }})
                         </h6>
                         <div class="errors-list overflow-auto" style="max-height: 140px;">
                           @for (err of res.errors; track $index) {
-                            <div class="small text-danger py-1 border-bottom border-light-subtle">
+                            <div class="small text-danger py-1 border-bottom border-soft">
                               <strong>[Row {{ err.rowIndex }}]</strong> {{ err.error }}
                             </div>
                           }
@@ -849,9 +850,9 @@ import {
                 }
               </div>
 
-              <div class="modal-footer bg-light border-0 py-3 px-4 d-flex justify-content-between">
+              <div class="modal-footer bg-muted border-0 py-3 px-4 d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary" (click)="closeUploadModal()">
-                  {{ ts.isRtl() ? 'إغلاق' : 'Close' }}
+                  {{ ts.t().attendance.close }}
                 </button>
                 <button type="button" class="btn btn-primary d-flex align-items-center gap-2"
                         (click)="processUpload()"
@@ -861,7 +862,7 @@ import {
                   } @else {
                     <i class="fas fa-cogs"></i>
                   }
-                  <span>{{ ts.isRtl() ? 'معالجة واستيراد الكشف' : 'Process & Import Sheet' }}</span>
+                  <span>{{ ts.t().attendance.processUpload }}</span>
                 </button>
               </div>
             </div>
@@ -1192,7 +1193,7 @@ export class AttendanceComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.toast.show(this.ts.t().common?.error || 'Error', 'error');
+        this.toast.show(this.ts.t().attendance.loadFailed, 'error');
         this.loading.set(false);
       }
     });
@@ -1318,7 +1319,7 @@ export class AttendanceComponent implements OnInit {
         window.URL.revokeObjectURL(url);
       },
       error: () => {
-        this.toast.show(this.ts.t().common?.error || 'Failed to download template', 'error');
+        this.toast.show(this.ts.t().attendance.templateDownloadFailed, 'error');
       }
     });
   }
@@ -1387,7 +1388,7 @@ export class AttendanceComponent implements OnInit {
         this.uploading.set(false);
         if (res.data) {
           this.uploadResult.set(res.data);
-          this.toast.show(this.ts.t().attendance?.uploadSuccess || 'Sheet processed successfully', 'success');
+          this.toast.show(this.ts.t().attendance.uploadSuccess, 'success');
           // Refresh data in current tab
           if (this.activeTab() === 'daily') {
             this.loadData(1);
@@ -1398,7 +1399,7 @@ export class AttendanceComponent implements OnInit {
       },
       error: (err) => {
         this.uploading.set(false);
-        const errorMsg = err.error?.message || err.message || (this.ts.t().common?.error || 'Failed to process sheet');
+        const errorMsg = err.error?.message || err.message || this.ts.t().attendance.sheetProcessFailed;
         this.toast.show(errorMsg, 'error');
       }
     });

@@ -4,35 +4,37 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DepartmentService } from '../../core/services/department.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 @Component({
   selector: 'app-department-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, EmptyStateComponent],
   template: `
     <div class="page-container" [class.rtl]="ts.isRtl()">
       <!-- Header -->
       <div class="hr-page-header mb-4">
         <div class="header-content">
-          <h2 class="page-title mb-0">{{ ts.isRtl() ? 'أقسام الشركة' : 'Departments' }}</h2>
-          <p class="page-subtitle mb-0">{{ ts.isRtl() ? 'إدارة الهيكل التنظيمي وأقسام العمل وفروعها' : 'Manage organizational structure and company departments' }}</p>
+          <h2 class="page-title mb-0">{{ ts.t().departments.departments }}</h2>
+          <p class="page-subtitle mb-0">{{ ts.t().departments.manageOrganizationalStructureAnd }}</p>
         </div>
 
         <div class="header-actions">
           <!-- View Switcher -->
           <div class="view-mode-toggle btn-group p-1 rounded-pill bg-surface border">
             <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')">
-              <i class="fas fa-list me-1"></i> {{ ts.isRtl() ? 'جدول' : 'Table' }}
+              <i class="fas fa-list me-1"></i> {{ ts.t().departments.table }}
             </button>
             <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'cards'" (click)="viewMode.set('cards')">
-              <i class="fas fa-th-large me-1"></i> {{ ts.isRtl() ? 'كروت' : 'Cards' }}
+              <i class="fas fa-th-large me-1"></i> {{ ts.t().departments.cards }}
             </button>
           </div>
 
           <!-- Add Button -->
           <button class="btn btn-primary d-flex align-items-center gap-2" (click)="toggleForm()">
             <i class="fas fa-plus"></i>
-            {{ ts.isRtl() ? 'إضافة قسم جديد' : 'Add Department' }}
+            {{ ts.t().departments.addDepartment }}
           </button>
         </div>
       </div>
@@ -40,18 +42,18 @@ import { ToastService } from '../../core/services/toast.service';
       <!-- Search & Stats Toolbar -->
       <div class="hr-filter-bar mb-4" style="grid-template-columns: 2fr auto; align-items: end;">
         <div class="filter-item">
-          <label class="filter-label">{{ ts.isRtl() ? 'بحث بالاسم' : 'Search' }}</label>
+          <label class="filter-label">{{ ts.t().common.search }}</label>
           <div class="input-group">
             <span class="input-group-text bg-transparent border-end-0 text-muted">
               <i class="fas fa-search"></i>
             </span>
             <input type="text" class="form-control border-start-0" 
-                   [placeholder]="ts.isRtl() ? 'بحث عن قسم بالاسم...' : 'Search departments by name...'"
+                   [placeholder]="ts.t().departments.searchDepartmentsByName"
                    [value]="searchTerm()" (input)="updateSearch($event)">
           </div>
         </div>
         <div class="filter-item text-md-end text-muted small align-self-center pb-2">
-          <span>{{ ts.isRtl() ? 'إجمالي الأقسام:' : 'Total Departments:' }} <strong class="text-primary financial-num">{{ filteredData().length }}</strong></span>
+          <span>{{ ts.t().departments.totalDepartments }} <strong class="text-primary financial-num">{{ filteredData().length }}</strong></span>
         </div>
       </div>
 
@@ -62,9 +64,9 @@ import { ToastService } from '../../core/services/toast.service';
             <div class="d-flex justify-content-between align-items-center">
               <div>
                 <h5 class="fw-bold mb-1">
-                  {{ editingId() ? (ts.isRtl() ? 'تعديل بيانات القسم' : 'Edit Department') : (ts.isRtl() ? 'إنشاء قسم جديد' : 'New Department') }}
+                  {{ editingId() ? (ts.t().departments.editDepartment) : (ts.t().departments.newDepartment) }}
                 </h5>
-                <p class="small text-white-50 mb-0">{{ ts.isRtl() ? 'أدخل اسم القسم ليتم إدراجه في الهيكل التنظيمي' : 'Enter the department title to include in company hierarchy' }}</p>
+                <p class="small text-white-50 mb-0">{{ ts.t().departments.enterTheDepartmentTitle }}</p>
               </div>
               <button class="btn btn-sm btn-light btn-close-white rounded-circle" (click)="closeForm()">
                 <i class="fas fa-times"></i>
@@ -77,19 +79,19 @@ import { ToastService } from '../../core/services/toast.service';
               <div class="row g-3">
                 <div class="col-md-12">
                   <div class="form-floating">
-                    <input type="text" class="form-control rounded-3" id="deptName" formControlName="name" placeholder="اسم القسم">
-                    <label for="deptName">{{ ts.isRtl() ? 'اسم القسم' : 'Department Name' }} *</label>
+                    <input type="text" class="form-control rounded-3" id="deptName" formControlName="name" placeholder=" ">
+                    <label for="deptName">{{ ts.t().departments.departmentName }} *</label>
                   </div>
                 </div>
               </div>
 
               <div class="d-flex justify-content-end mt-4 gap-2">
                 <button type="button" class="btn btn-light rounded-pill px-4" (click)="closeForm()">
-                  {{ ts.isRtl() ? 'إلغاء' : 'Cancel' }}
+                  {{ ts.t().common.cancel }}
                 </button>
                 <button type="submit" class="btn btn-primary btn-premium rounded-pill px-5" [disabled]="form.invalid || submitting()">
                   <i class="fas fa-spinner fa-spin me-2" *ngIf="submitting()"></i>
-                  {{ ts.isRtl() ? 'حفظ القسم' : 'Save Department' }}
+                  {{ ts.t().departments.saveDepartment }}
                 </button>
               </div>
             </form>
@@ -128,10 +130,10 @@ import { ToastService } from '../../core/services/toast.service';
                     </div>
 
                     <div class="dropdown" (click)="$event.stopPropagation()">
-                      <button class="btn btn-sm btn-icon btn-light rounded-circle" (click)="edit(item)" title="تعديل">
+                      <button class="btn btn-sm btn-icon btn-light rounded-circle" (click)="edit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
                         <i class="fas fa-pen text-primary"></i>
                       </button>
-                      <button class="btn btn-sm btn-icon btn-light rounded-circle ms-1" (click)="delete(item.id)" title="حذف">
+                      <button class="btn btn-sm btn-icon btn-light rounded-circle ms-1" (click)="delete(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
                         <i class="fas fa-trash text-danger"></i>
                       </button>
                     </div>
@@ -141,17 +143,17 @@ import { ToastService } from '../../core/services/toast.service';
                   <div class="row g-2 text-center mt-3 pt-3 border-top">
                     <div class="col-6 border-end">
                       <div class="fs-4 fw-bold text-primary">{{ item.employeeCount || 0 }}</div>
-                      <small class="text-muted">{{ ts.isRtl() ? 'موظف' : 'Employees' }}</small>
+                      <small class="text-muted">{{ ts.t().departments.employees }}</small>
                     </div>
                     <div class="col-6">
                       <div class="fs-4 fw-bold text-info">{{ item.positionCount || 0 }}</div>
-                      <small class="text-muted">{{ ts.isRtl() ? 'منصب وظيفي' : 'Positions' }}</small>
+                      <small class="text-muted">{{ ts.t().departments.positions }}</small>
                     </div>
                   </div>
 
                   <div class="pt-3 mt-3 border-top d-flex justify-content-between align-items-center text-muted small">
                     <span class="text-primary fw-bold click-hint">
-                      {{ ts.isRtl() ? 'عرض التفاصيل والهيكل' : 'View Structure' }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
+                      {{ ts.t().departments.viewStructure }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
                     </span>
                   </div>
                 </div>
@@ -168,10 +170,10 @@ import { ToastService } from '../../core/services/toast.service';
             <table class="hr-table">
               <thead>
                 <tr>
-                  <th>{{ ts.isRtl() ? 'اسم القسم' : 'Department Name' }}</th>
-                  <th>{{ ts.isRtl() ? 'عدد الموظفين' : 'Employees' }}</th>
-                  <th>{{ ts.isRtl() ? 'المناصب الوظيفية' : 'Positions' }}</th>
-                  <th class="text-end">{{ ts.isRtl() ? 'الإجراءات' : 'Actions' }}</th>
+                  <th>{{ ts.t().departments.departmentName }}</th>
+                  <th>{{ ts.t().departments.employees }}</th>
+                  <th>{{ ts.t().departments.positions }}</th>
+                  <th class="text-end">{{ ts.t().common.actions }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -202,20 +204,20 @@ import { ToastService } from '../../core/services/toast.service';
                       </td>
                       <td>
                         <span class="hr-badge badge-neutral">
-                          <i class="fas fa-users me-1"></i> {{ item.employeeCount || 0 }} {{ ts.isRtl() ? 'موظف' : 'Employees' }}
+                          <i class="fas fa-users me-1"></i> {{ item.employeeCount || 0 }} {{ ts.t().departments.employees }}
                         </span>
                       </td>
                       <td>
                         <span class="hr-badge badge-info">
-                          <i class="fas fa-briefcase me-1"></i> {{ item.positionCount || 0 }} {{ ts.isRtl() ? 'منصب' : 'Positions' }}
+                          <i class="fas fa-briefcase me-1"></i> {{ item.positionCount || 0 }} {{ ts.t().departments.positions }}
                         </span>
                       </td>
                       <td class="text-end" (click)="$event.stopPropagation()">
                         <div class="btn-group btn-group-sm">
-                          <button class="btn btn-sm btn-outline-primary" (click)="edit(item)" title="تعديل">
+                          <button class="btn btn-sm btn-outline-primary" (click)="edit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
                             <i class="fas fa-pen"></i>
                           </button>
-                          <button class="btn btn-sm btn-outline-danger" (click)="delete(item.id)" title="حذف">
+                          <button class="btn btn-sm btn-outline-danger" (click)="delete(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
                             <i class="fas fa-trash"></i>
                           </button>
                         </div>
@@ -227,12 +229,8 @@ import { ToastService } from '../../core/services/toast.service';
                 @if (!loading() && filteredData().length === 0) {
                   <tr>
                     <td colspan="4" class="text-center py-5">
-                      <div class="empty-state py-4">
-                        <div class="empty-icon-wrapper mx-auto mb-3">
-                          <i class="fas fa-sitemap text-muted fa-3x"></i>
-                        </div>
-                        <h5 class="fw-bold">{{ ts.isRtl() ? 'لم يتم العثور على أي أقسام' : 'No Departments Found' }}</h5>
-                      </div>
+                      <app-empty-state icon="fa-sitemap"
+                                       [title]="ts.t().departments.noDepartmentsFound" />
                     </td>
                   </tr>
                 }
@@ -256,8 +254,8 @@ import { ToastService } from '../../core/services/toast.service';
                 </div>
                 <div>
                   <h3 class="fw-bold mb-1">{{ selectedDept().name }}</h3>
-                  <span class="badge bg-white text-dark rounded-pill px-3 py-1">
-                    كود القسم: #DEPT-{{ selectedDept().id }}
+                  <span class="badge bg-surface text-strong rounded-pill px-3 py-1">
+                    {{ ts.t().departments.codeLabel }} #DEPT-{{ selectedDept().id }}
                   </span>
                 </div>
               </div>
@@ -265,7 +263,7 @@ import { ToastService } from '../../core/services/toast.service';
 
             <div class="modal-profile-body p-4">
               <h6 class="text-uppercase text-muted fw-bold mb-3 small">
-                {{ ts.isRtl() ? 'إحصائيات وهيكل القسم' : 'Department Statistics' }}
+                {{ ts.t().departments.departmentStatistics }}
               </h6>
 
               <div class="row g-3 mb-4">
@@ -276,7 +274,7 @@ import { ToastService } from '../../core/services/toast.service';
                         <i class="fas fa-users"></i>
                       </div>
                       <div>
-                        <small class="text-muted d-block">{{ ts.isRtl() ? 'إجمالي الموظفين' : 'Employee Count' }}</small>
+                        <small class="text-muted d-block">{{ ts.t().departments.employeeCount }}</small>
                         <span class="fs-4 fw-bold text-primary">{{ selectedDept().employeeCount || 0 }}</span>
                       </div>
                     </div>
@@ -290,7 +288,7 @@ import { ToastService } from '../../core/services/toast.service';
                         <i class="fas fa-briefcase"></i>
                       </div>
                       <div>
-                        <small class="text-muted d-block">{{ ts.isRtl() ? 'المناصب التابعة للقسم' : 'Position Count' }}</small>
+                        <small class="text-muted d-block">{{ ts.t().departments.positionCount }}</small>
                         <span class="fs-4 fw-bold text-info">{{ selectedDept().positionCount || 0 }}</span>
                       </div>
                     </div>
@@ -301,10 +299,10 @@ import { ToastService } from '../../core/services/toast.service';
               <!-- Action Buttons -->
               <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                 <button class="btn btn-outline-danger rounded-pill px-4" (click)="delete(selectedDept().id); closeDepartmentDetails()">
-                  <i class="fas fa-trash me-1"></i> {{ ts.isRtl() ? 'حذف القسم' : 'Delete' }}
+                  <i class="fas fa-trash me-1"></i> {{ ts.t().common.delete }}
                 </button>
                 <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit(selectedDept()); closeDepartmentDetails()">
-                  <i class="fas fa-pen me-1"></i> {{ ts.isRtl() ? 'تعديل الاسم' : 'Edit' }}
+                  <i class="fas fa-pen me-1"></i> {{ ts.t().common.edit }}
                 </button>
               </div>
             </div>
@@ -319,7 +317,7 @@ import { ToastService } from '../../core/services/toast.service';
     .rtl .text-end { text-align: left !important; }
 
     .btn-premium {
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
       border: none;
       transition: all 0.25s ease;
       color: white;
@@ -332,7 +330,7 @@ import { ToastService } from '../../core/services/toast.service';
 
     .view-mode-toggle { background: var(--bg-surface-solid, #ffffff); }
     .view-mode-toggle .btn { border: none; color: var(--text-secondary, #64748b); font-weight: 500; }
-    .view-mode-toggle .btn.active { background: #3b82f6; color: #ffffff; }
+    .view-mode-toggle .btn.active { background: var(--accent); color: #ffffff; }
 
     .toolbar-card, .dept-card-modern, .modern-table-card {
       background: var(--bg-surface-solid, #ffffff);
@@ -346,7 +344,7 @@ import { ToastService } from '../../core/services/toast.service';
     .dept-card-modern:hover {
       transform: translateY(-4px);
       box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.15) !important;
-      border-color: #3b82f6 !important;
+      border-color: var(--accent) !important;
     }
 
     .dept-icon-box {
@@ -378,7 +376,7 @@ import { ToastService } from '../../core/services/toast.service';
     }
     .modern-row { cursor: pointer; transition: all 0.2s ease; }
     .modern-row:hover { background-color: rgba(59, 130, 246, 0.04) !important; }
-    .modern-row:hover .hover-underline { color: #3b82f6 !important; }
+    .modern-row:hover .hover-underline { color: var(--accent) !important; }
 
     .form-card-container {
       max-height: 0;
@@ -410,6 +408,7 @@ import { ToastService } from '../../core/services/toast.service';
 export class DepartmentListComponent implements OnInit {
   ts = inject(TranslationService);
   toast = inject(ToastService);
+  confirmDialog = inject(ConfirmDialogService);
   svc = inject(DepartmentService);
   fb = inject(FormBuilder);
 
@@ -436,10 +435,10 @@ export class DepartmentListComponent implements OnInit {
   });
 
   deptGradients = [
-    'linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%)',
-    'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)',
-    'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-    'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
+    'linear-gradient(135deg, #0ea5e9 0%, var(--accent) 100%)',
+    'linear-gradient(135deg, #8b5cf6 0%, var(--primary-light) 100%)',
+    'linear-gradient(135deg, var(--success) 0%, #059669 100%)',
+    'linear-gradient(135deg, var(--warning) 0%, #d97706 100%)'
   ];
 
   getDeptGradient(id: number): string {
@@ -459,7 +458,7 @@ export class DepartmentListComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.toast.show(this.ts.isRtl() ? 'فشل تحميل بيانات الأقسام' : 'Failed to load departments', 'error');
+        this.toast.show(this.ts.t().departments.failedToLoadDepartments, 'error');
         this.loading.set(false);
       }
     });
@@ -497,16 +496,16 @@ export class DepartmentListComponent implements OnInit {
     this.showForm.set(true);
   }
 
-  delete(id: number) {
-    const msg = this.ts.isRtl() ? 'هل أنت متأكد من حذف هذا القسم؟' : 'Are you sure you want to delete this department?';
-    if (confirm(msg)) {
+  async delete(id: number) {
+    const msg = this.ts.t().departments.areYouSureYou;
+    if (await this.confirmDialog.confirm({ message: msg, danger: true })) {
       this.svc.delete(id).subscribe({
         next: () => {
-          this.toast.show(this.ts.isRtl() ? 'تم حذف القسم بنجاح' : 'Department deleted successfully', 'success');
+          this.toast.show(this.ts.t().departments.departmentDeletedSuccessfully, 'success');
           this.loadData();
         },
         error: () => {
-          this.toast.show(this.ts.isRtl() ? 'فشل حذف القسم' : 'Failed to delete department', 'error');
+          this.toast.show(this.ts.t().departments.failedToDeleteDepartment, 'error');
         }
       });
     }
@@ -522,13 +521,13 @@ export class DepartmentListComponent implements OnInit {
 
     (req as any).subscribe({
       next: () => {
-        this.toast.show(this.ts.isRtl() ? 'تم حفظ القسم بنجاح' : 'Department saved successfully', 'success');
+        this.toast.show(this.ts.t().departments.departmentSavedSuccessfully, 'success');
         this.submitting.set(false);
         this.closeForm();
         this.loadData();
       },
       error: () => {
-        this.toast.show(this.ts.isRtl() ? 'فشل حفظ القسم' : 'Failed to save department', 'error');
+        this.toast.show(this.ts.t().departments.failedToSaveDepartment, 'error');
         this.submitting.set(false);
       }
     });

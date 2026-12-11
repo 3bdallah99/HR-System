@@ -44,6 +44,7 @@ export interface CreateEmployeeDto {
   positionId: number;
   departmentId: number;
   managerId?: number;
+  isActive?: boolean;
 }
 
 export interface UpdateEmployeeDto {
@@ -52,10 +53,10 @@ export interface UpdateEmployeeDto {
   phone: string;
   address: string;
   hireDate: string;
-  isActive: boolean;
+  isActive?: boolean;
   positionId: number;
   departmentId: number;
-  managerId?: number;
+  managerId?: number | null;
 }
 
 // ─── Department ──────────────────────────────────────────────────────

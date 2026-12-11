@@ -11,17 +11,15 @@ export class TranslationService {
   
   currentLang = signal<Lang>((localStorage.getItem('hr_lang') as Lang) || 'en');
   isRtl = computed(() => this.currentLang() === 'ar');
-  t = computed<any>(() => this.translations[this.currentLang()]);
+  t = computed<TranslationKeys>(() => this.translations[this.currentLang()]);
   
   constructor() {
     effect(() => {
       const lang = this.currentLang();
       localStorage.setItem('hr_lang', lang);
       document.documentElement.lang = lang;
+      // The font follows [dir='rtl'] in styles.scss; no inline style needed.
       document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      document.body.style.fontFamily = lang === 'ar' 
-        ? "'IBM Plex Sans Arabic', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" 
-        : "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
     });
   }
   

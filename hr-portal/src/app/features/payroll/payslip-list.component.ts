@@ -6,20 +6,22 @@ import { PayrollService } from '../../core/services/payroll.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrencyService } from '../../core/services/currency.service';
 
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
 @Component({
   selector: 'app-payslip-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, EmptyStateComponent, AppDatePipe],
   template: `
     <div class="payslip-page" [dir]="isRtl() ? 'rtl' : 'ltr'">
       <div class="hr-page-header">
         <div class="header-content">
           <h2 class="header-title">
             <i class="fas fa-file-invoice-dollar"></i>
-            <span>{{ t().payroll?.payslipsTitle || (isRtl() ? 'قسائم الرواتب الشهرية' : 'Monthly Payslips') }}</span>
+            <span>{{ t().payroll.payslipsTitle }}</span>
           </h2>
           <p class="header-subtitle">
-            {{ isRtl() ? 'استعراض ومراجعة وطباعة قسائم رواتب الموظفين المحتسبة' : 'Review, inspect, and print computed employee payslips' }}
+            {{ t().payroll.reviewInspectAndPrint }}
           </p>
         </div>
       </div>
@@ -27,7 +29,7 @@ import { CurrencyService } from '../../core/services/currency.service';
       <!-- Filter Bar -->
       <div class="hr-filter-bar mb-4" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
         <div class="form-group">
-          <label class="form-label text-secondary small fw-semibold">{{ t().payroll?.month || (isRtl() ? 'الشهر' : 'Month') }}</label>
+          <label class="form-label text-secondary small fw-semibold">{{ t().payroll.month }}</label>
           <select class="form-select" [ngModel]="month()" (ngModelChange)="month.set(+$event)">
             <option *ngFor="let m of months" [value]="m">
               {{ m }} - {{ getMonthName(m) }}
@@ -36,7 +38,7 @@ import { CurrencyService } from '../../core/services/currency.service';
         </div>
 
         <div class="form-group">
-          <label class="form-label text-secondary small fw-semibold">{{ t().payroll?.year || (isRtl() ? 'السنة' : 'Year') }}</label>
+          <label class="form-label text-secondary small fw-semibold">{{ t().payroll.year }}</label>
           <input type="number" class="form-control" [ngModel]="year()" (ngModelChange)="year.set(+$event)" (wheel)="$any($event.target).blur()" min="2020" max="2035">
         </div>
 
@@ -47,7 +49,7 @@ import { CurrencyService } from '../../core/services/currency.service';
             } @else {
               <i class="fas fa-search"></i>
             }
-            <span>{{ t().payroll?.searchBtn || (isRtl() ? 'بحث ومراجعة' : 'Search & Review') }}</span>
+            <span>{{ t().payroll.searchBtn }}</span>
           </button>
         </div>
       </div>
@@ -63,7 +65,7 @@ import { CurrencyService } from '../../core/services/currency.service';
         <div class="hr-stats-grid mb-4">
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ t().payroll?.totalProcessed || (isRtl() ? 'إجمالي الموظفين' : 'Employees') }}</span>
+              <span class="stat-label">{{ t().payroll.totalProcessed }}</span>
               <span class="stat-value text-primary">{{ summary()?.totalEmployees || 0 }}</span>
             </div>
             <div class="stat-icon icon-info">
@@ -73,7 +75,7 @@ import { CurrencyService } from '../../core/services/currency.service';
 
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ t().payroll?.totalGross || (isRtl() ? 'إجمالي المستحقات' : 'Total Gross') }}</span>
+              <span class="stat-label">{{ t().payroll.totalGross }}</span>
               <span class="stat-value text-success hr-currency">{{ summary()?.totalGrossPay | number:'1.2-2' }}</span>
             </div>
             <div class="stat-icon icon-success">
@@ -83,7 +85,7 @@ import { CurrencyService } from '../../core/services/currency.service';
 
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ t().payroll?.totalDeductions || (isRtl() ? 'إجمالي الخصومات' : 'Total Deductions') }}</span>
+              <span class="stat-label">{{ t().payroll.totalDeductions }}</span>
               <span class="stat-value text-danger hr-currency">{{ summary()?.totalDeductions | number:'1.2-2' }}</span>
             </div>
             <div class="stat-icon icon-danger">
@@ -93,7 +95,7 @@ import { CurrencyService } from '../../core/services/currency.service';
 
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ t().payroll?.totalNet || (isRtl() ? 'صافي الرواتب' : 'Total Net Pay') }}</span>
+              <span class="stat-label">{{ t().payroll.totalNet }}</span>
               <span class="stat-value text-primary hr-currency">{{ summary()?.totalNetPay | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
             </div>
             <div class="stat-icon icon-info">
@@ -109,13 +111,13 @@ import { CurrencyService } from '../../core/services/currency.service';
           <table class="hr-table align-middle">
             <thead>
               <tr>
-                <th>{{ t().payroll?.employee || (isRtl() ? 'الموظف' : 'Employee') }}</th>
-                <th class="text-num">{{ t().payroll?.basic || (isRtl() ? 'الراتب الأساسي' : 'Basic Salary') }}</th>
-                <th class="text-num">{{ t().payroll?.gross || (isRtl() ? 'المستحق' : 'Gross Pay') }}</th>
-                <th class="text-num">{{ t().payroll?.deductions || (isRtl() ? 'الاستقطاعات' : 'Deductions') }}</th>
-                <th class="text-num">{{ t().payroll?.netSalary || (isRtl() ? 'صافي الراتب' : 'Net Salary') }}</th>
-                <th>{{ t().payroll?.daysPresent || (isRtl() ? 'الحضور' : 'Attendance') }}</th>
-                <th class="text-end">{{ t().payroll?.actions || (isRtl() ? 'الإجراءات' : 'Actions') }}</th>
+                <th>{{ t().payroll.employee }}</th>
+                <th class="text-num">{{ t().payroll.basic }}</th>
+                <th class="text-num">{{ t().payroll.gross }}</th>
+                <th class="text-num">{{ t().payroll.deductions }}</th>
+                <th class="text-num">{{ t().payroll.netSalary }}</th>
+                <th>{{ t().payroll.daysPresent }}</th>
+                <th class="text-end">{{ t().payroll.actions }}</th>
               </tr>
             </thead>
             <tbody>
@@ -123,9 +125,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                 <tr><td colspan="7" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr>
               } @else if (payslips().length === 0) {
                 <tr>
-                  <td colspan="7" class="text-center empty-state py-5">
-                    <i class="fas fa-file-invoice fa-3x mb-3 text-muted opacity-50 d-block"></i>
-                    <p class="text-muted mb-0">{{ t().payroll?.noData || (isRtl() ? 'لا توجد قسائم رواتب مسجلة لهذه الفترة. قم بتشغيل مسير الرواتب أولاً.' : 'No payslips found for this period. Run payroll first.') }}</p>
+                  <td colspan="7">
+                    <app-empty-state icon="fa-file-invoice" [title]="t().payroll.noData" />
                   </td>
                 </tr>
               } @else {
@@ -134,7 +135,7 @@ import { CurrencyService } from '../../core/services/currency.service';
                     <td>
                       <div class="d-flex align-items-center gap-2">
                         <div>
-                          <div class="fw-bold">{{ item.employeeName || (isRtl() ? 'موظف #' + item.employeeId : 'Employee #' + item.employeeId) }}</div>
+                          <div class="fw-bold">{{ item.employeeName || (t().common.employee + ' #' + item.employeeId) }}</div>
                           <div class="text-muted small">
                             {{ item.departmentName || '' }} {{ item.positionTitle ? '• ' + item.positionTitle : '' }}
                           </div>
@@ -152,8 +153,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                       <span class="text-danger fw-semibold hr-currency">-{{ item.totalDeductions | number:'1.2-2' }}</span>
                       @if (item.absenceDeduction > 0 || item.tardinessDeduction > 0) {
                         <div class="text-muted small" style="font-size: 0.75rem;">
-                          {{ item.absenceDeduction > 0 ? (isRtl() ? 'غياب: ' : 'Absence: ') + item.absenceDeduction : '' }}
-                          {{ item.tardinessDeduction > 0 ? (isRtl() ? ' تأخير: ' : ' Tardy: ') + item.tardinessDeduction : '' }}
+                          {{ item.absenceDeduction > 0 ? (t().payroll.absence) + item.absenceDeduction : '' }}
+                          {{ item.tardinessDeduction > 0 ? (t().payroll.tardy) + item.tardinessDeduction : '' }}
                         </div>
                       }
                     </td>
@@ -174,7 +175,7 @@ import { CurrencyService } from '../../core/services/currency.service';
                     </td>
                     <td class="text-end">
                       <button class="btn btn-sm btn-outline-primary" (click)="openDetail(item)">
-                        <i class="fas fa-eye me-1"></i> {{ t().payroll?.viewDetails || (isRtl() ? 'التفاصيل' : 'Details') }}
+                        <i class="fas fa-eye me-1"></i> {{ t().payroll.viewDetails }}
                       </button>
                     </td>
                   </tr>
@@ -191,17 +192,17 @@ import { CurrencyService } from '../../core/services/currency.service';
         <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" (click)="onBackdropClick($event)">
           <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden printable-area">
-              <div class="modal-header bg-light border-0 py-3 px-4">
+              <div class="modal-header bg-muted border-0 py-3 px-4">
                 <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0">
                   <i class="fas fa-file-invoice text-primary fs-4"></i>
-                  {{ t().payroll?.payslipDetails || 'Itemized Payslip' }} — {{ month() }}/{{ year() }}
+                  {{ t().payroll.payslipDetails }} — {{ month() }}/{{ year() }}
                 </h5>
                 <button type="button" class="btn-close" (click)="closeDetail()" aria-label="Close"></button>
               </div>
 
               <div class="modal-body p-4">
                 <!-- Employee Header in Slip -->
-                <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center p-3 bg-muted rounded-3 mb-4">
                   <div>
                     <h5 class="fw-bold mb-1">{{ slip.employeeName }}</h5>
                     <div class="text-muted small">
@@ -210,8 +211,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                     </div>
                   </div>
                   <div class="text-end">
-                    <div class="text-muted small">{{ t().payroll?.period || 'Payment Date' }}</div>
-                    <div class="fw-bold">{{ slip.paymentDate | date:'mediumDate' }}</div>
+                    <div class="text-muted small">{{ t().payroll.period }}</div>
+                    <div class="fw-bold">{{ slip.paymentDate | appDate:'mediumDate' }}</div>
                   </div>
                 </div>
 
@@ -220,18 +221,18 @@ import { CurrencyService } from '../../core/services/currency.service';
                   <div class="col-md-6">
                     <div class="p-3 border rounded-3 h-100">
                       <h6 class="fw-bold text-success border-bottom pb-2 mb-3">
-                        <i class="fas fa-plus-circle me-1"></i> {{ t().payroll?.gross || 'Earnings' }}
+                        <i class="fas fa-plus-circle me-1"></i> {{ t().payroll.gross }}
                       </h6>
                       <div class="d-flex justify-content-between py-1">
-                        <span class="text-muted">{{ t().payroll?.basic || 'Basic Salary' }}</span>
+                        <span class="text-muted">{{ t().payroll.basic }}</span>
                         <strong>{{ slip.basicSalary | number:'1.2-2' }} {{ currency.currencySymbol() }}</strong>
                       </div>
                       <div class="d-flex justify-content-between py-1">
-                        <span class="text-muted">{{ t().payroll?.overtime || 'Overtime Pay' }}</span>
+                        <span class="text-muted">{{ t().payroll.overtime }}</span>
                         <strong class="text-success">+{{ slip.overtimePay | number:'1.2-2' }} {{ currency.currencySymbol() }}</strong>
                       </div>
                       <div class="d-flex justify-content-between py-1 border-top mt-2 pt-2 fw-bold">
-                        <span>{{ t().payroll?.gross || 'Total Gross' }}</span>
+                        <span>{{ t().payroll.gross }}</span>
                         <span class="text-success">{{ slip.grossPay | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
                       </div>
                     </div>
@@ -241,18 +242,18 @@ import { CurrencyService } from '../../core/services/currency.service';
                   <div class="col-md-6">
                     <div class="p-3 border rounded-3 h-100">
                       <h6 class="fw-bold text-danger border-bottom pb-2 mb-3">
-                        <i class="fas fa-minus-circle me-1"></i> {{ t().payroll?.deductions || 'Deductions' }}
+                        <i class="fas fa-minus-circle me-1"></i> {{ t().payroll.deductions }}
                       </h6>
                       <div class="d-flex justify-content-between py-1">
-                        <span class="text-muted">{{ t().payroll?.absenceDeduction || 'Absence Deduction' }}</span>
+                        <span class="text-muted">{{ t().payroll.absenceDeduction }}</span>
                         <strong class="text-danger">-{{ slip.absenceDeduction | number:'1.2-2' }} {{ currency.currencySymbol() }}</strong>
                       </div>
                       <div class="d-flex justify-content-between py-1">
-                        <span class="text-muted">{{ t().payroll?.tardinessDeduction || 'Tardiness Deduction' }}</span>
+                        <span class="text-muted">{{ t().payroll.tardinessDeduction }}</span>
                         <strong class="text-danger">-{{ slip.tardinessDeduction | number:'1.2-2' }} {{ currency.currencySymbol() }}</strong>
                       </div>
                       <div class="d-flex justify-content-between py-1 border-top mt-2 pt-2 fw-bold">
-                        <span>{{ t().payroll?.deductions || 'Total Deductions' }}</span>
+                        <span>{{ t().payroll.deductions }}</span>
                         <span class="text-danger">-{{ slip.totalDeductions | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
                       </div>
                     </div>
@@ -261,18 +262,18 @@ import { CurrencyService } from '../../core/services/currency.service';
 
                 <!-- Net Pay Banner -->
                 <div class="p-3 rounded-3 mt-4 text-center" style="background: var(--success-bg); border: 1px solid var(--success-border);">
-                  <div class="text-success small fw-bold text-uppercase">{{ t().payroll?.netSalary || (isRtl() ? 'صافي المبلغ المصروف' : 'Net Amount Disbursed') }}</div>
+                  <div class="text-success small fw-bold text-uppercase">{{ t().payroll.netSalary }}</div>
                   <div class="display-6 fw-bold text-success hr-currency">{{ slip.netPay | number:'1.2-2' }} {{ currency.currencySymbol() }}</div>
                 </div>
               </div>
 
-              <div class="modal-footer bg-light border-0 py-3 px-4 d-flex justify-content-between">
+              <div class="modal-footer bg-muted border-0 py-3 px-4 d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-secondary" (click)="closeDetail()">
-                  {{ t().common?.close || (isRtl() ? 'إغلاق' : 'Close') }}
+                  {{ t().common.close }}
                 </button>
                 <button type="button" class="btn btn-primary d-flex align-items-center gap-2" (click)="printSlip()">
                   <i class="fas fa-print"></i>
-                  <span>{{ t().payroll?.printPayslip || (isRtl() ? 'طباعة القسيمة' : 'Print Payslip') }}</span>
+                  <span>{{ t().payroll.printPayslip }}</span>
                 </button>
               </div>
             </div>
@@ -458,11 +459,8 @@ export class PayslipListComponent implements OnInit {
   }
 
   getMonthName(m: number): string {
-    const names = [
-      'January / يناير', 'February / فبراير', 'March / مارس', 'April / أبريل',
-      'May / مايو', 'June / يونيو', 'July / يوليو', 'August / أغسطس',
-      'September / سبتمبر', 'October / أكتوبر', 'November / نوفمبر', 'December / ديسمبر'
-    ];
-    return names[m - 1] || `${m}`;
+    if (m < 1 || m > 12) return `${m}`;
+    // Month name in the current UI language (Egyptian/Gregorian month names in Arabic).
+    return new Date(2000, m - 1, 1).toLocaleString(this.isRtl() ? 'ar-EG' : 'en-US', { month: 'long' });
   }
 }

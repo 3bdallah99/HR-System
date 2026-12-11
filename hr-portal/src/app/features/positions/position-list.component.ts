@@ -5,24 +5,26 @@ import { PositionService } from '../../core/services/position.service';
 import { DepartmentService } from '../../core/services/department.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { CurrencyService } from '../../core/services/currency.service';
 
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 @Component({
   selector: 'app-position-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, EmptyStateComponent],
   template: `
     <div class="page-container" [class.rtl]="ts.isRtl()">
       <!-- Header -->
       <div class="hr-page-header mb-4">
         <div class="header-content">
-          <h2 class="page-title mb-0">{{ ts.t()?.positions?.title || (ts.isRtl() ? 'المناصب الوظيفية' : 'Positions') }}</h2>
-          <p class="page-subtitle mb-0">{{ ts.t()?.positions?.subtitle || (ts.isRtl() ? 'إدارة المناصب الوظيفية وهياكل الرواتب الأساسية' : 'Manage job titles and base salary structures') }}</p>
+          <h2 class="page-title mb-0">{{ ts.t().positions.title }}</h2>
+          <p class="page-subtitle mb-0">{{ ts.t().positions.subtitle }}</p>
         </div>
         <div class="header-actions">
           <button class="btn btn-primary d-flex align-items-center gap-2" (click)="toggleForm()">
             <i class="fas fa-plus"></i>
-            {{ ts.t()?.common?.add || (ts.isRtl() ? 'إضافة منصب' : 'Add Position') }}
+            {{ ts.t().common.add }}
           </button>
         </div>
       </div>
@@ -30,17 +32,17 @@ import { CurrencyService } from '../../core/services/currency.service';
       <!-- Search Bar -->
       <div class="hr-filter-bar mb-4" style="grid-template-columns: 2fr auto; align-items: end;">
         <div class="filter-item">
-          <label class="filter-label">{{ ts.t()?.common?.search || (ts.isRtl() ? 'بحث في المناصب...' : 'Search positions...') }}</label>
+          <label class="filter-label">{{ ts.t().common.search }}</label>
           <div class="input-group">
             <span class="input-group-text bg-transparent border-end-0 text-muted">
               <i class="fas fa-search"></i>
             </span>
-            <input type="text" class="form-control border-start-0" [placeholder]="ts.t()?.common?.search || (ts.isRtl() ? 'بحث في المناصب...' : 'Search positions...')"
+            <input type="text" class="form-control border-start-0" [placeholder]="ts.t().common.search"
                    [value]="searchTerm()" (input)="updateSearch($event)">
           </div>
         </div>
         <div class="filter-item text-md-end text-muted small align-self-center pb-2">
-          <span>{{ ts.isRtl() ? 'إجمالي المناصب:' : 'Total Positions:' }} <strong class="text-primary financial-num">{{ filteredData().length }}</strong></span>
+          <span>{{ ts.t().positions.totalPositions }} <strong class="text-primary financial-num">{{ filteredData().length }}</strong></span>
         </div>
       </div>
 
@@ -49,15 +51,15 @@ import { CurrencyService } from '../../core/services/currency.service';
         <div class="card premium-card border-0 shadow-sm">
           <div class="card-body p-4">
             <h5 class="card-title fw-bold mb-4">
-              {{ editingId() ? (ts.t()?.common?.edit || 'تعديل') : (ts.t()?.common?.add || 'إضافة') }} {{ ts.t()?.positions?.singular || 'منصب وظيفي' }}
+              {{ editingId() ? (ts.t().common.edit) : (ts.t().common.add) }} {{ ts.t().positions.singular }}
             </h5>
             <form [formGroup]="form" (ngSubmit)="onSubmit()">
               <div class="row g-3">
                 <!-- Title -->
                 <div class="col-md-4">
                   <div class="form-floating">
-                    <input type="text" class="form-control" id="title" formControlName="title" placeholder="المسمى الوظيفي">
-                    <label for="title">{{ ts.isRtl() ? 'المسمى الوظيفي' : 'Job Title' }} *</label>
+                    <input type="text" class="form-control" id="title" formControlName="title" placeholder=" ">
+                    <label for="title">{{ ts.t().positions.jobTitle }} *</label>
                   </div>
                 </div>
 
@@ -65,20 +67,20 @@ import { CurrencyService } from '../../core/services/currency.service';
                 <div class="col-md-4">
                   <div class="form-floating">
                     <select class="form-select" id="departmentId" formControlName="departmentId">
-                      <option [ngValue]="null" disabled selected>{{ ts.isRtl() ? '-- اختر القسم --' : '-- Select Department --' }}</option>
+                      <option [ngValue]="null" disabled selected>{{ ts.t().positions.selectDepartment }}</option>
                       @for (dept of departments(); track dept.id) {
                         <option [value]="dept.id">{{ dept.name }}</option>
                       }
                     </select>
-                    <label for="departmentId">{{ ts.isRtl() ? 'القسم التابع له' : 'Department' }} *</label>
+                    <label for="departmentId">{{ ts.t().positions.department }} *</label>
                   </div>
                 </div>
 
                 <!-- Base Salary -->
                 <div class="col-md-4">
                   <div class="form-floating">
-                    <input type="number" class="form-control" id="baseSalary" formControlName="baseSalary" (wheel)="$any($event.target).blur()" placeholder="الراتب الأساسي">
-                    <label for="baseSalary">{{ ts.isRtl() ? 'الراتب الأساسي' : 'Base Salary' }} *</label>
+                    <input type="number" class="form-control" id="baseSalary" formControlName="baseSalary" (wheel)="$any($event.target).blur()" placeholder=" ">
+                    <label for="baseSalary">{{ ts.t().positions.baseSalary }} *</label>
                   </div>
                 </div>
               </div>
@@ -86,11 +88,11 @@ import { CurrencyService } from '../../core/services/currency.service';
               <!-- Buttons -->
               <div class="d-flex justify-content-end mt-4 gap-2">
                 <button type="button" class="btn btn-light rounded-pill px-4" (click)="toggleForm()">
-                  {{ ts.t()?.common?.cancel || 'إلغاء' }}
+                  {{ ts.t().common.cancel }}
                 </button>
                 <button type="submit" class="btn btn-primary btn-premium rounded-pill px-4" [disabled]="form.invalid || submitting()">
                   <i class="fas fa-spinner fa-spin me-2" *ngIf="submitting()"></i>
-                  {{ ts.t()?.common?.save || 'حفظ' }}
+                  {{ ts.t().common.save }}
                 </button>
               </div>
             </form>
@@ -104,10 +106,10 @@ import { CurrencyService } from '../../core/services/currency.service';
           <table class="hr-table">
             <thead>
               <tr>
-                <th>{{ ts.isRtl() ? 'المسمى الوظيفي' : 'Job Title' }}</th>
-                <th>{{ ts.isRtl() ? 'القسم' : 'Department' }}</th>
-                <th>{{ ts.isRtl() ? 'الراتب الأساسي' : 'Base Salary' }}</th>
-                <th class="text-end">{{ ts.t()?.common?.actions || (ts.isRtl() ? 'الإجراءات' : 'Actions') }}</th>
+                <th>{{ ts.t().positions.jobTitle }}</th>
+                <th>{{ ts.t().positions.department }}</th>
+                <th>{{ ts.t().positions.baseSalary }}</th>
+                <th class="text-end">{{ ts.t().common.actions }}</th>
               </tr>
             </thead>
             <tbody>
@@ -144,10 +146,10 @@ import { CurrencyService } from '../../core/services/currency.service';
                   </td>
                   <td class="text-end">
                     <div class="btn-group btn-group-sm">
-                      <button class="btn btn-sm btn-outline-primary" (click)="edit(item)" title="تعديل">
+                      <button class="btn btn-sm btn-outline-primary" (click)="edit(item)" [title]="ts.t().common.edit" [attr.aria-label]="ts.t().common.edit">
                         <i class="fas fa-pen"></i>
                       </button>
-                      <button class="btn btn-sm btn-outline-danger" (click)="delete(item.id)" title="حذف">
+                      <button class="btn btn-sm btn-outline-danger" (click)="delete(item.id)" [title]="ts.t().common.delete" [attr.aria-label]="ts.t().common.delete">
                         <i class="fas fa-trash"></i>
                       </button>
                     </div>
@@ -157,14 +159,10 @@ import { CurrencyService } from '../../core/services/currency.service';
 
               <!-- Empty State -->
               <tr *ngIf="!loading() && filteredData().length === 0">
-                <td colspan="4" class="text-center py-5">
-                  <div class="empty-state">
-                    <div class="empty-icon-wrapper mx-auto mb-3">
-                      <i class="fas fa-briefcase text-muted fa-3x"></i>
-                    </div>
-                    <h5 class="fw-bold text-dark">{{ ts.t()?.common?.noData || 'لا توجد بيانات' }}</h5>
-                    <p class="text-muted">{{ ts.t()?.common?.noDataDesc || 'لم يتم العثور على أي مناصب وظيفية.' }}</p>
-                  </div>
+                <td colspan="4">
+                  <app-empty-state icon="fa-briefcase"
+                                   [title]="ts.t().common.noData"
+                                   [message]="ts.t().positions.noPositionsDesc" />
                 </td>
               </tr>
             </tbody>
@@ -204,7 +202,7 @@ import { CurrencyService } from '../../core/services/currency.service';
     }
 
     .btn-premium {
-      background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
       border: none;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
       color: white;
@@ -282,6 +280,7 @@ import { CurrencyService } from '../../core/services/currency.service';
 export class PositionListComponent implements OnInit {
   ts = inject(TranslationService);
   toast = inject(ToastService);
+  confirmDialog = inject(ConfirmDialogService);
   svc = inject(PositionService);
   deptSvc = inject(DepartmentService);
   fb = inject(FormBuilder);
@@ -333,7 +332,7 @@ export class PositionListComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.toast.show(this.ts.isRtl() ? 'فشل تحميل بيانات المناصب' : 'Failed to load positions', 'error');
+        this.toast.show(this.ts.t().positions.failedToLoadPositions, 'error');
         this.loading.set(false);
       }
     });
@@ -367,16 +366,16 @@ export class PositionListComponent implements OnInit {
     this.showForm.set(true);
   }
 
-  delete(id: number) {
-    const msg = this.ts.isRtl() ? 'هل أنت متأكد من حذف هذا المنصب؟' : 'Are you sure you want to delete this position?';
-    if (confirm(msg)) {
+  async delete(id: number) {
+    const msg = this.ts.t().positions.areYouSureYou;
+    if (await this.confirmDialog.confirm({ message: msg, danger: true })) {
       this.svc.delete(id).subscribe({
         next: () => {
-          this.toast.show(this.ts.isRtl() ? 'تم حذف المنصب بنجاح' : 'Position deleted successfully', 'success');
+          this.toast.show(this.ts.t().positions.positionDeletedSuccessfully, 'success');
           this.loadData();
         },
         error: () => {
-          this.toast.show(this.ts.isRtl() ? 'فشل حذف المنصب' : 'Failed to delete position', 'error');
+          this.toast.show(this.ts.t().positions.failedToDeletePosition, 'error');
         }
       });
     }
@@ -399,13 +398,13 @@ export class PositionListComponent implements OnInit {
 
     (req as any).subscribe({
       next: () => {
-        this.toast.show(this.ts.isRtl() ? 'تم حفظ المنصب بنجاح' : 'Position saved successfully', 'success');
+        this.toast.show(this.ts.t().positions.positionSavedSuccessfully, 'success');
         this.submitting.set(false);
         this.closeForm();
         this.loadData();
       },
       error: (err: any) => {
-        this.toast.show(err?.error?.message || (this.ts.isRtl() ? 'فشل حفظ المنصب' : 'Failed to save position'), 'error');
+        this.toast.show(err?.error?.message || (this.ts.t().positions.failedToSavePosition), 'error');
         this.submitting.set(false);
       }
     });

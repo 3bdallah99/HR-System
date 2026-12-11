@@ -5,10 +5,11 @@ import { ToastService } from '../../core/services/toast.service';
 import { LeaveService } from '../../core/services/leave.service';
 import { AuthService } from '../../core/auth/auth.service';
 
+import { LeaveTypePipe } from '../../shared/pipes/leave-type.pipe';
 @Component({
   selector: 'app-leave-balances',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LeaveTypePipe],
   template: `
     <div class="page-container" [dir]="ts.isRtl() ? 'rtl' : 'ltr'" [class.rtl]="ts.isRtl()">
       <!-- Page Header -->
@@ -16,9 +17,9 @@ import { AuthService } from '../../core/auth/auth.service';
         <div class="header-content">
           <h2 class="page-title mb-0">
             <i class="fas fa-scale-balanced text-primary me-2"></i>
-            {{ ts.t().leaveBalances?.title || ts.t().nav?.leaveBalances || (ts.isRtl() ? 'أرصدة الإجازات' : 'Leave Balances') }}
+            {{ ts.t().nav.leaveBalances }}
           </h2>
-          <p class="page-subtitle mb-0">{{ ts.t().leaveBalances?.subtitle || (ts.isRtl() ? 'استعراض الحصص المخصصة والمستهلكة والمتبقية من الإجازات' : 'View your allocated, used, and remaining leave days') }}</p>
+          <p class="page-subtitle mb-0">{{ ts.t().leaveBalances.subtitle }}</p>
         </div>
       </div>
 
@@ -29,10 +30,10 @@ import { AuthService } from '../../core/auth/auth.service';
             <i class="fas fa-calendar-check"></i>
           </div>
           <div class="stat-content">
-            <span class="stat-label">{{ item.leaveType }}</span>
+            <span class="stat-label">{{ item.leaveType | leaveType }}</span>
             <span class="stat-value financial-num text-success">{{ item.remainingDays || 0 }}</span>
             <span class="stat-sub text-muted">
-              {{ ts.isRtl() ? 'متبقي من إجمالي' : 'left of' }} {{ item.totalDays || 0 }} {{ ts.isRtl() ? 'يوم' : 'days' }}
+              {{ ts.t().leaveBalances.leftOf }} {{ item.totalDays || 0 }} {{ ts.t().common.days }}
             </span>
           </div>
         </div>
@@ -44,11 +45,11 @@ import { AuthService } from '../../core/auth/auth.service';
           <table class="hr-table">
             <thead>
               <tr>
-                <th>{{ ts.t().leaves?.leaveType || (ts.isRtl() ? 'نوع الإجازة' : 'Leave Type') }}</th>
-                <th class="text-center">{{ ts.t().leaveBalances?.totalDays || (ts.isRtl() ? 'إجمالي الحصة' : 'Total Days') }}</th>
-                <th class="text-center">{{ ts.t().leaveBalances?.usedDays || (ts.isRtl() ? 'المستهلك' : 'Used Days') }}</th>
-                <th class="text-center">{{ ts.t().leaveBalances?.remainingDays || (ts.isRtl() ? 'الرصيد المتبقي' : 'Remaining Days') }}</th>
-                <th>{{ ts.isRtl() ? 'نسبة الاستهلاك' : 'Utilization' }}</th>
+                <th>{{ ts.t().leaves.leaveType }}</th>
+                <th class="text-center">{{ ts.t().leaveBalances.totalDays }}</th>
+                <th class="text-center">{{ ts.t().leaveBalances.usedDays }}</th>
+                <th class="text-center">{{ ts.t().leaveBalances.remainingDays }}</th>
+                <th>{{ ts.t().leaveBalances.utilization }}</th>
               </tr>
             </thead>
             <tbody>
@@ -56,14 +57,14 @@ import { AuthService } from '../../core/auth/auth.service';
                 <tr>
                   <td colspan="5" class="text-center py-5">
                     <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                    <span class="text-muted small">{{ ts.isRtl() ? 'جاري التحميل...' : 'Loading...' }}</span>
+                    <span class="text-muted small">{{ ts.t().common.loading }}</span>
                   </td>
                 </tr>
               } @else if (items().length === 0) {
                 <tr>
                   <td colspan="5" class="text-center py-5 text-muted">
                     <i class="fas fa-inbox fa-3x mb-3 opacity-50"></i><br>
-                    {{ ts.t().leaveBalances?.noBalancesFound || ts.t().common?.noData || (ts.isRtl() ? 'لا توجد أرصدة إجازة متاحة' : 'No Balances Found') }}
+                    {{ ts.t().leaveBalances.noBalancesFound || ts.t().common.noData }}
                   </td>
                 </tr>
               } @else {
@@ -71,7 +72,7 @@ import { AuthService } from '../../core/auth/auth.service';
                   <tr>
                     <td>
                       <span class="hr-badge badge-neutral">
-                        {{ item.leaveType }}
+                        {{ item.leaveType | leaveType }}
                       </span>
                     </td>
                     <td class="text-center">
@@ -84,7 +85,7 @@ import { AuthService } from '../../core/auth/auth.service';
                       <span class="hr-badge badge-success financial-num">{{ item.remainingDays || 0 }}</span>
                     </td>
                     <td style="min-width: 140px;">
-                      <div class="progress rounded-pill bg-light" style="height: 8px;">
+                      <div class="progress rounded-pill bg-muted" style="height: 8px;">
                         <div
                           class="progress-bar rounded-pill"
                           [ngClass]="item.remainingDays > 5 ? 'bg-success' : (item.remainingDays > 0 ? 'bg-warning' : 'bg-danger')"
@@ -135,7 +136,7 @@ export class LeaveBalancesComponent {
         this.loading.set(false);
       },
       error: () => {
-        this.toast.show(this.ts.t().common?.error || 'Error', 'error');
+        this.toast.show(this.ts.t().leaveBalances.loadFailed, 'error');
         this.loading.set(false);
       }
     });

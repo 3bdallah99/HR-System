@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { EmployeeService } from '../../core/services/employee.service';
@@ -20,10 +20,14 @@ import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { CurrencyService } from '../../core/services/currency.service';
 
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { StatusBadgeComponent } from '../../shared/ui/status-badge.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LeaveTypePipe } from '../../shared/pipes/leave-type.pipe';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, DatePipe],
+  imports: [CommonModule, RouterLink, EmptyStateComponent, StatusBadgeComponent, AppDatePipe, LeaveTypePipe],
   template: `
     <div class="dashboard-page" [dir]="ts.isRtl() ? 'rtl' : 'ltr'">
       <!-- Page Header -->
@@ -31,7 +35,7 @@ import { CurrencyService } from '../../core/services/currency.service';
         <div class="header-content">
           <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
             <h2 class="header-title mb-0">
-              <span>{{ ts.t().dashboard?.welcomeBack || (ts.isRtl() ? 'مرحباً بعودتك' : 'Welcome back') }}،</span>
+              <span>{{ ts.t().dashboard.welcomeBack }}{{ ts.isRtl() ? '،' : ',' }}</span>
               <bdi class="fw-bold">{{ userName() }}</bdi>
             </h2>
             <span class="hr-badge" [ngClass]="isHR() ? 'badge-info' : 'badge-success'">
@@ -44,7 +48,7 @@ import { CurrencyService } from '../../core/services/currency.service';
               <bdi>{{ formattedDate() }}</bdi>
             </span>
             <span class="text-muted opacity-50">&middot;</span>
-            <span>{{ ts.t().dashboard?.realTimeTelemetry || (ts.isRtl() ? 'بيانات القوى العاملة المباشرة' : 'Real-time workforce telemetry') }}</span>
+            <span>{{ ts.t().dashboard.realTimeTelemetry }}</span>
           </p>
         </div>
 
@@ -52,11 +56,11 @@ import { CurrencyService } from '../../core/services/currency.service';
         <div *ngIf="isHR()" class="header-actions">
           <a routerLink="/payroll/run" class="btn btn-outline-primary d-inline-flex align-items-center gap-2">
             <i class="fas fa-play"></i>
-            <span>{{ ts.t().common?.runPayroll || ts.t()?.dashboard?.runPayroll || (ts.isRtl() ? 'إجراء الرواتب' : 'Run Payroll') }}</span>
+            <span>{{ ts.t().dashboard.runPayroll }}</span>
           </a>
           <a routerLink="/employees" class="btn btn-primary d-inline-flex align-items-center gap-2">
             <i class="fas fa-user-plus"></i>
-            <span>{{ ts.t().common?.manageEmployees || ts.t()?.dashboard?.manageEmployees || (ts.isRtl() ? 'إدارة الموظفين' : 'Manage Employees') }}</span>
+            <span>{{ ts.t().dashboard.manageEmployees }}</span>
           </a>
         </div>
 
@@ -64,7 +68,7 @@ import { CurrencyService } from '../../core/services/currency.service';
         <div *ngIf="!isHR()" class="header-actions">
           <a routerLink="/leaves" class="btn btn-primary d-inline-flex align-items-center gap-2">
             <i class="fas fa-paper-plane"></i>
-            <span>{{ ts.t().common?.requestLeave || (ts.isRtl() ? 'طلب إجازة' : 'Request Leave') }}</span>
+            <span>{{ ts.t().common.requestLeave }}</span>
           </a>
         </div>
       </div>
@@ -78,11 +82,11 @@ import { CurrencyService } from '../../core/services/currency.service';
           <!-- Total Employees -->
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ ts.t().dashboard?.totalEmployees || (ts.isRtl() ? 'إجمالي الموظفين' : 'Total Employees') }}</span>
+              <span class="stat-label">{{ ts.t().dashboard.totalEmployees }}</span>
               <span class="stat-value text-primary financial-num">{{ totalEmployees() }}</span>
               <span class="stat-hint text-success">
                 <i class="fas fa-check-circle" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
-                <span>{{ ts.t().dashboard?.activeWorkforce || (ts.isRtl() ? 'القوى العاملة النشطة' : 'Active Workforce') }}</span>
+                <span>{{ ts.t().dashboard.activeWorkforce }}</span>
               </span>
             </div>
             <div class="stat-icon icon-primary">
@@ -93,11 +97,11 @@ import { CurrencyService } from '../../core/services/currency.service';
           <!-- Departments -->
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ ts.t().dashboard?.departments || (ts.isRtl() ? 'الأقسام' : 'Departments') }}</span>
+              <span class="stat-label">{{ ts.t().dashboard.departments }}</span>
               <span class="stat-value text-info financial-num">{{ totalDepartments() }}</span>
               <span class="stat-hint text-muted">
                 <i class="fas fa-layer-group" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
-                <span>{{ ts.t().dashboard?.activeUnits || (ts.isRtl() ? 'الوحدات النشطة' : 'Active Units') }}</span>
+                <span>{{ ts.t().dashboard.activeUnits }}</span>
               </span>
             </div>
             <div class="stat-icon icon-info">
@@ -108,11 +112,11 @@ import { CurrencyService } from '../../core/services/currency.service';
           <!-- Pending Leaves -->
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ ts.t().dashboard?.pendingLeaves || (ts.isRtl() ? 'الإجازات المعلقة' : 'Pending Leaves') }}</span>
+              <span class="stat-label">{{ ts.t().dashboard.pendingLeaves }}</span>
               <span class="stat-value text-warning financial-num">{{ pendingLeavesCount() }}</span>
               <span class="stat-hint text-muted">
                 <i class="fas fa-clock" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
-                <span>{{ ts.t()?.dashboard?.awaitingReview || (ts.isRtl() ? 'بانتظار المراجعة' : 'Awaiting Review') }}</span>
+                <span>{{ ts.t().dashboard.awaitingReview }}</span>
               </span>
             </div>
             <div class="stat-icon icon-warning">
@@ -123,13 +127,13 @@ import { CurrencyService } from '../../core/services/currency.service';
           <!-- Monthly Payroll -->
           <div class="hr-stat-card">
             <div class="stat-info">
-              <span class="stat-label">{{ ts.t().dashboard?.monthlyPayroll || (ts.isRtl() ? 'رواتب الشهر' : 'Monthly Payroll') }}</span>
+              <span class="stat-label">{{ ts.t().dashboard.monthlyPayroll }}</span>
               <span class="stat-value text-success financial-num">
-                {{ (monthlyDisbursed() > 0 ? (monthlyDisbursed() | number:'1.0-0') + ' ' + currency.currencySymbol() : (ts.t().dashboard?.ready || (ts.isRtl() ? 'جاهز' : 'Ready'))) }}
+                {{ (monthlyDisbursed() > 0 ? (monthlyDisbursed() | number:'1.0-0') + ' ' + currency.currencySymbol() : (ts.t().dashboard.ready)) }}
               </span>
               <span class="stat-hint text-muted">
                 <i class="fas fa-wallet" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
-                <span>{{ ts.t().dashboard?.currentPeriod || (ts.isRtl() ? 'الفترة الحالية' : 'Current Period') }}</span>
+                <span>{{ ts.t().dashboard.currentPeriod }}</span>
               </span>
             </div>
             <div class="stat-icon icon-success">
@@ -145,35 +149,34 @@ import { CurrencyService } from '../../core/services/currency.service';
               <div class="table-card-header d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
                   <i class="fas fa-clipboard-check text-primary"></i>
-                  <span class="fw-bold">{{ ts.t().dashboard?.pendingLeaveApprovals || (ts.isRtl() ? 'موافقات الإجازات المعلقة' : 'Pending Leave Approvals') }}</span>
+                  <span class="fw-bold">{{ ts.t().dashboard.pendingLeaveApprovals }}</span>
                   <span class="hr-badge badge-warning">{{ pendingLeaves().length }}</span>
                 </div>
                 <a routerLink="/leaves" class="small text-decoration-none fw-semibold d-inline-flex align-items-center gap-1">
-                  <span>{{ ts.t().common?.viewAll || (ts.isRtl() ? 'عرض الكل' : 'View All') }}</span>
+                  <span>{{ ts.t().common.viewAll }}</span>
                   <i class="fas" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
                 </a>
               </div>
               <div class="table-card-body p-0">
                 <div *ngIf="isLoadingHR()" class="p-4 text-center">
                   <div class="spinner-border spinner-border-sm text-primary me-2"></div>
-                  <span class="text-muted small">{{ ts.isRtl() ? 'جاري التحميل...' : 'Loading...' }}</span>
+                  <span class="text-muted small">{{ ts.t().common.loading }}</span>
                 </div>
 
-                <div *ngIf="!isLoadingHR() && pendingLeaves().length === 0" class="empty-state py-5 text-center">
-                  <i class="fas fa-check-double text-success fs-1 mb-3"></i>
-                  <h6 class="fw-bold">{{ ts.t().dashboard?.allCaughtUp || (ts.isRtl() ? 'تم إنجاز كل شيء' : 'All Caught Up!') }}</h6>
-                  <p class="small text-muted mb-0">{{ ts.t().dashboard?.noPendingLeaves || ts.t().dashboard?.noPendingLeaveRequests || (ts.isRtl() ? 'لا توجد طلبات إجازة معلقة بحاجة لمراجعة الموارد البشرية حالياً.' : 'No pending leave requests.') }}</p>
-                </div>
+                <app-empty-state *ngIf="!isLoadingHR() && pendingLeaves().length === 0"
+                                 icon="fa-check-double" tone="success"
+                                 [title]="ts.t().dashboard.allCaughtUp"
+                                 [message]="ts.t().dashboard.noPendingLeaves || ts.t().dashboard.noPendingLeaveRequests" />
 
                 <div *ngIf="!isLoadingHR() && pendingLeaves().length > 0" class="table-responsive">
                   <table class="hr-table">
                     <thead>
                       <tr>
-                        <th>{{ ts.t().common?.employee || (ts.isRtl() ? 'الموظف' : 'Employee') }}</th>
-                        <th>{{ ts.t().common?.type || (ts.isRtl() ? 'النوع' : 'Type') }}</th>
-                        <th>{{ ts.t().common?.duration || (ts.isRtl() ? 'الفترة' : 'Duration') }}</th>
-                        <th>{{ ts.t().common?.days || (ts.isRtl() ? 'الأيام' : 'Days') }}</th>
-                        <th class="text-end">{{ ts.t().common?.action || (ts.isRtl() ? 'الإجراء' : 'Action') }}</th>
+                        <th>{{ ts.t().common.employee }}</th>
+                        <th>{{ ts.t().common.type }}</th>
+                        <th>{{ ts.t().common.duration }}</th>
+                        <th>{{ ts.t().common.days }}</th>
+                        <th class="text-end">{{ ts.t().common.action }}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -183,25 +186,25 @@ import { CurrencyService } from '../../core/services/currency.service';
                           <span class="text-muted small">{{ leave.departmentName }}</span>
                         </td>
                         <td>
-                          <span class="hr-badge badge-neutral">{{ leave.leaveType }}</span>
+                          <span class="hr-badge badge-neutral">{{ leave.leaveType | leaveType }}</span>
                         </td>
                         <td class="small text-nowrap">
-                          {{ leave.startDate | date:'mediumDate' }} 
+                          {{ leave.startDate | appDate:'mediumDate' }} 
                           <i class="fas fa-arrow-right mx-1" [ngClass]="ts.isRtl() ? 'fa-flip-horizontal' : ''"></i> 
-                          {{ leave.endDate | date:'mediumDate' }}
+                          {{ leave.endDate | appDate:'mediumDate' }}
                         </td>
                         <td>
-                          <span class="hr-badge badge-info financial-num">{{ leave.totalDays }} {{ ts.isRtl() ? 'يوم' : 'd' }}</span>
+                          <span class="hr-badge badge-info financial-num">{{ leave.totalDays }} {{ ts.t().dashboard.d }}</span>
                         </td>
                         <td class="text-end">
                           <div class="btn-group btn-group-sm">
                             <button
                               class="btn btn-success btn-sm"
-                              [title]="ts.t().common?.approve || (ts.isRtl() ? 'قبول فوري' : 'Approve immediately')"
+                              [title]="ts.t().common.approve"
                               (click)="quickApprove(leave.id)">
                               <i class="fas fa-check"></i>
                             </button>
-                            <a routerLink="/leaves" class="btn btn-outline-secondary btn-sm" [title]="ts.t().common?.review || (ts.isRtl() ? 'مراجعة التفاصيل' : 'Review details')">
+                            <a routerLink="/leaves" class="btn btn-outline-secondary btn-sm" [title]="ts.t().common.review">
                               <i class="fas fa-eye"></i>
                             </a>
                           </div>
@@ -220,7 +223,7 @@ import { CurrencyService } from '../../core/services/currency.service';
               <div class="table-card-header py-3">
                 <span class="fw-bold d-flex align-items-center gap-2">
                   <i class="fas fa-bolt text-warning"></i>
-                  <span>{{ ts.t().dashboard?.hrOpsShortcuts || (ts.isRtl() ? 'اختصارات عمليات الموارد البشرية' : 'HR Ops Shortcuts') }}</span>
+                  <span>{{ ts.t().dashboard.hrOpsShortcuts }}</span>
                 </span>
               </div>
               <div class="card-body p-3 d-flex flex-column gap-3 flex-grow-1">
@@ -229,8 +232,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                     <i class="fas fa-sliders"></i>
                   </div>
                   <div class="shortcut-content">
-                    <div class="shortcut-title">{{ ts.t().dashboard?.salaryStructureDesigner || (ts.isRtl() ? 'مصمم هيكل الرواتب' : 'Salary Structure Designer') }}</div>
-                    <div class="shortcut-desc">{{ ts.t().dashboard?.configureAllowances || (ts.isRtl() ? 'تهيئة البدلات، الإضافي، وقواعد الضرائب' : 'Configure allowances & tax rules') }}</div>
+                    <div class="shortcut-title">{{ ts.t().dashboard.salaryStructureDesigner }}</div>
+                    <div class="shortcut-desc">{{ ts.t().dashboard.configureAllowances }}</div>
                   </div>
                   <i class="fas shortcut-arrow" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
                 </a>
@@ -240,8 +243,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                     <i class="fas fa-user-clock"></i>
                   </div>
                   <div class="shortcut-content">
-                    <div class="shortcut-title">{{ ts.t().dashboard?.departmentAttendance || (ts.isRtl() ? 'حضور القسم' : 'Department Attendance') }}</div>
-                    <div class="shortcut-desc">{{ ts.t().dashboard?.dailyPunches || (ts.isRtl() ? 'تسجيل البصمة اليومية والتدقيق اليدوي' : 'Daily punches & time audit') }}</div>
+                    <div class="shortcut-title">{{ ts.t().dashboard.departmentAttendance }}</div>
+                    <div class="shortcut-desc">{{ ts.t().dashboard.dailyPunches }}</div>
                   </div>
                   <i class="fas shortcut-arrow" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
                 </a>
@@ -251,8 +254,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                     <i class="fas fa-file-invoice-dollar"></i>
                   </div>
                   <div class="shortcut-content">
-                    <div class="shortcut-title">{{ ts.t().dashboard?.monthlyPayslips || (ts.isRtl() ? 'قسائم الرواتب الشهرية' : 'Monthly Payslips') }}</div>
-                    <div class="shortcut-desc">{{ ts.t().dashboard?.inspectPayslips || (ts.isRtl() ? 'استعراض وطباعة ومراجعة قسائم رواتب الموظفين' : 'Review & print monthly salary slips') }}</div>
+                    <div class="shortcut-title">{{ ts.t().dashboard.monthlyPayslips }}</div>
+                    <div class="shortcut-desc">{{ ts.t().dashboard.inspectPayslips }}</div>
                   </div>
                   <i class="fas shortcut-arrow" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
                 </a>
@@ -260,8 +263,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                 <div class="dashboard-callout mt-auto">
                   <i class="fas fa-info-circle"></i>
                   <div>
-                    <strong>{{ ts.t().dashboard?.tardinessRuleActive || (ts.isRtl() ? 'قاعدة سماحية التأخير 60 دقيقة:' : '60-Min Tardiness Rule Active:') }}</strong>
-                    <span> {{ ts.t().dashboard?.freeGraceAllowance || (ts.isRtl() ? 'تُجدد السماحية تلقائياً أول كل شهر ميلادي.' : 'Free grace allowance resets at the 1st of every month.') }}</span>
+                    <strong>{{ ts.t().dashboard.tardinessRuleActive }}</strong>
+                    <span> {{ ts.t().dashboard.freeGraceAllowance }}</span>
                   </div>
                 </div>
               </div>
@@ -282,14 +285,14 @@ import { CurrencyService } from '../../core/services/currency.service';
               <div class="table-card-header d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
                   <i class="fas fa-stopwatch text-warning"></i>
-                  <span class="fw-bold">{{ ts.t().dashboard?.myMonthlyTardiness || (ts.isRtl() ? 'سماحية التأخير الشهرية' : 'My Monthly Tardiness Allowance') }}</span>
+                  <span class="fw-bold">{{ ts.t().dashboard.myMonthlyTardiness }}</span>
                 </div>
-                <span class="hr-badge badge-neutral">{{ ts.t().common?.month || (ts.isRtl() ? 'شهر' : 'Month') }} {{ currentMonth }}</span>
+                <span class="hr-badge badge-neutral">{{ ts.t().common.month }} {{ currentMonth }}</span>
               </div>
               <div class="card-body p-4 d-flex flex-column justify-content-between">
                 <div *ngIf="isLoadingEmployee()">
                   <div class="spinner-border spinner-border-sm text-primary me-2"></div>
-                  <span class="text-muted small">{{ ts.isRtl() ? 'جاري التحميل...' : 'Loading...' }}</span>
+                  <span class="text-muted small">{{ ts.t().common.loading }}</span>
                 </div>
 
                 <div *ngIf="!isLoadingEmployee() && tardinessSummary() as tData">
@@ -298,19 +301,19 @@ import { CurrencyService } from '../../core/services/currency.service';
                       <span class="fs-1 fw-bold financial-num" [ngClass]="tData.totalLateMinutes > 60 ? 'text-danger' : 'text-success'">
                         {{ tData.totalLateMinutes }}
                       </span>
-                      <span class="text-muted fs-6"> / 60 {{ ts.t().dashboard?.minsUsed || (ts.isRtl() ? 'دقيقة مستهلكة' : 'mins used') }}</span>
+                      <span class="text-muted fs-6"> / 60 {{ ts.t().dashboard.minsUsed }}</span>
                     </div>
 
                     <span *ngIf="tData.deductibleMinutes > 0" class="hr-badge badge-danger">
-                      <i class="fas fa-triangle-exclamation" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ tData.deductibleMinutes }} {{ ts.t().dashboard?.minDeductible || (ts.isRtl() ? 'دقيقة خاضعة للخصم' : 'min deductible') }}
+                      <i class="fas fa-triangle-exclamation" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ tData.deductibleMinutes }} {{ ts.t().dashboard.minDeductible }}
                     </span>
                     <span *ngIf="tData.deductibleMinutes === 0" class="hr-badge badge-success">
-                      <i class="fas fa-shield-halved" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ ts.t().dashboard?.withinFreeAllowance || (ts.isRtl() ? 'ضمن حد السماح المجاني' : 'Within Free Allowance') }}
+                      <i class="fas fa-shield-halved" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ ts.t().dashboard.withinFreeAllowance }}
                     </span>
                   </div>
 
                   <!-- Visual Progress Bar -->
-                  <div class="progress mb-3 rounded-pill bg-light" style="height: 10px;">
+                  <div class="progress mb-3 rounded-pill bg-muted" style="height: 10px;">
                     <div
                       class="progress-bar rounded-pill"
                       [ngClass]="tardinessProgressClass(tData)"
@@ -319,14 +322,14 @@ import { CurrencyService } from '../../core/services/currency.service';
                   </div>
 
                   <div class="d-flex justify-content-between text-muted small">
-                    <span><i class="fas fa-history" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ tData.lateOccurrences }} {{ ts.t().dashboard?.tardyInstances || (ts.isRtl() ? 'مرات تأخير' : 'tardy instances') }}</span>
-                    <span>{{ ts.t().dashboard?.allowanceFree || (ts.isRtl() ? 'السماحية: 60 دقيقة شهرياً مجاناً' : 'Allowance: 60 mins/month free') }}</span>
+                    <span><i class="fas fa-history" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i> {{ tData.lateOccurrences }} {{ ts.t().dashboard.tardyInstances }}</span>
+                    <span>{{ ts.t().dashboard.allowanceFree }}</span>
                   </div>
                 </div>
 
                 <div class="alert alert-light border mt-3 mb-0 small text-muted">
                   <i class="fas fa-lightbulb text-warning" [ngClass]="ts.isRtl() ? 'ms-1' : 'me-1'"></i>
-                  {{ ts.t().dashboard?.tardinessNote || (ts.isRtl() ? 'ميعاد الحضور الرسمي هو 09:00 صباحاً. يتم احتساب أي تأخير إضافي بعد استنفاذ الـ 60 دقيقة في مسير الرواتب.' : 'Official start time is 09:00 AM.') }}
+                  {{ ts.t().dashboard.tardinessNote }}
                 </div>
               </div>
             </div>
@@ -338,32 +341,32 @@ import { CurrencyService } from '../../core/services/currency.service';
               <div class="table-card-header d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center gap-2">
                   <i class="fas fa-umbrella-beach text-primary"></i>
-                  <span class="fw-bold">{{ ts.t().dashboard?.myLeaveBalances || (ts.isRtl() ? 'أرصدة إجازاتي' : 'My Leave Balances') }}</span>
+                  <span class="fw-bold">{{ ts.t().dashboard.myLeaveBalances }}</span>
                 </div>
                 <a routerLink="/leaves/balances" class="small text-decoration-none fw-semibold d-inline-flex align-items-center gap-1">
-                  <span>{{ ts.t().dashboard?.allBalances || (ts.isRtl() ? 'كافة الأرصدة' : 'All Balances') }}</span>
+                  <span>{{ ts.t().dashboard.allBalances }}</span>
                   <i class="fas" [ngClass]="ts.isRtl() ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
                 </a>
               </div>
               <div class="card-body p-3">
                 <div *ngIf="isLoadingEmployee()" class="text-center py-4">
                   <div class="spinner-border spinner-border-sm text-primary me-2"></div>
-                  <span class="text-muted small">{{ ts.isRtl() ? 'جاري التحميل...' : 'Loading...' }}</span>
+                  <span class="text-muted small">{{ ts.t().common.loading }}</span>
                 </div>
 
-                <div *ngIf="!isLoadingEmployee() && leaveBalances().length === 0" class="empty-state py-3 text-center">
-                  <p class="small text-muted mb-0">{{ ts.t().dashboard?.noActiveLeaveQuota || (ts.isRtl() ? 'لا توجد حصص إجازات مفعلة لهذا العام.' : 'No active leave quota.') }}</p>
-                </div>
+                <app-empty-state *ngIf="!isLoadingEmployee() && leaveBalances().length === 0"
+                                 icon="fa-hourglass-half" [compact]="true"
+                                 [message]="ts.t().dashboard.noActiveLeaveQuota" />
 
                 <div *ngIf="!isLoadingEmployee() && leaveBalances().length > 0" class="d-flex flex-column gap-3">
-                  <div *ngFor="let b of leaveBalances()" class="p-3 border rounded-3 bg-white shadow-sm">
+                  <div *ngFor="let b of leaveBalances()" class="p-3 border rounded-3 bg-surface shadow-sm">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                      <span class="fw-bold text-dark small">{{ b.leaveType }} {{ ts.t().common?.leave || (ts.isRtl() ? 'إجازة' : 'Leave') }}</span>
-                      <span class="small bg-light px-2 py-1 rounded financial-num">
-                        <strong class="text-primary">{{ b.remainingDays }}</strong> / {{ b.totalDays }} {{ ts.t().dashboard?.daysLeft || (ts.isRtl() ? 'يوم متبقي' : 'days left') }}
+                      <span class="fw-bold text-strong small">{{ b.leaveType | leaveType }} {{ ts.t().common.leave }}</span>
+                      <span class="small bg-muted px-2 py-1 rounded financial-num">
+                        <strong class="text-primary">{{ b.remainingDays }}</strong> / {{ b.totalDays }} {{ ts.t().dashboard.daysLeft }}
                       </span>
                     </div>
-                    <div class="progress rounded-pill bg-light" style="height: 8px;">
+                    <div class="progress rounded-pill bg-muted" style="height: 8px;">
                       <div
                         class="progress-bar rounded-pill"
                         [ngClass]="b.remainingDays > 5 ? 'bg-success' : (b.remainingDays > 0 ? 'bg-warning' : 'bg-danger')"
@@ -381,55 +384,37 @@ import { CurrencyService } from '../../core/services/currency.service';
           <div class="table-card-header d-flex justify-content-between align-items-center">
             <div class="d-flex align-items-center gap-2">
               <i class="fas fa-list-check text-primary"></i>
-              <span class="fw-bold">{{ ts.t().dashboard?.myRecentLeaves || (ts.isRtl() ? 'طلبات الإجازة الأخيرة' : 'My Recent Leave Requests') }}</span>
+              <span class="fw-bold">{{ ts.t().dashboard.myRecentLeaves }}</span>
             </div>
             <a routerLink="/leaves" class="btn btn-sm btn-outline-primary">
-              {{ ts.t().dashboard?.submitNewRequest || (ts.isRtl() ? 'تقديم طلب جديد' : 'Submit New Request') }}
+              {{ ts.t().dashboard.submitNewRequest }}
             </a>
           </div>
           <div class="table-card-body p-0">
-            <div *ngIf="myRecentLeaves().length === 0" class="empty-state py-5 text-center">
-              <i class="fas fa-folder-open text-muted fs-1 mb-3"></i>
-              <p class="small text-muted mb-0">{{ ts.t().dashboard?.noLeaveRequestsYet || (ts.isRtl() ? 'لم تقم بتقديم أي طلبات إجازة حتى الآن.' : 'No leave requests submitted yet.') }}</p>
-            </div>
+            <app-empty-state *ngIf="myRecentLeaves().length === 0"
+                             icon="fa-folder-open"
+                             [message]="ts.t().dashboard.noLeaveRequestsYet" />
 
             <div *ngIf="myRecentLeaves().length > 0" class="table-responsive">
               <table class="hr-table">
                 <thead>
                   <tr>
-                    <th>{{ ts.t().common?.type || (ts.isRtl() ? 'النوع' : 'Type') }}</th>
-                    <th>{{ ts.t().common?.startDate || (ts.isRtl() ? 'تاريخ البدء' : 'Start Date') }}</th>
-                    <th>{{ ts.t().common?.endDate || (ts.isRtl() ? 'تاريخ الانتهاء' : 'End Date') }}</th>
-                    <th>{{ ts.t().common?.days || (ts.isRtl() ? 'الأيام' : 'Days') }}</th>
-                    <th>{{ ts.t().common?.status || (ts.isRtl() ? 'الحالة' : 'Status') }}</th>
-                    <th>{{ ts.t().common?.rejectionReason || (ts.isRtl() ? 'ملاحظة الرفض' : 'Rejection Reason') }}</th>
+                    <th>{{ ts.t().common.type }}</th>
+                    <th>{{ ts.t().common.startDate }}</th>
+                    <th>{{ ts.t().common.endDate }}</th>
+                    <th>{{ ts.t().common.days }}</th>
+                    <th>{{ ts.t().common.status }}</th>
+                    <th>{{ ts.t().common.rejectionReason }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr *ngFor="let req of myRecentLeaves()">
-                    <td><span class="hr-badge badge-neutral">{{ req.leaveType }}</span></td>
-                    <td class="small">{{ req.startDate | date:'mediumDate' }}</td>
-                    <td class="small">{{ req.endDate | date:'mediumDate' }}</td>
+                    <td><span class="hr-badge badge-neutral">{{ req.leaveType | leaveType }}</span></td>
+                    <td class="small">{{ req.startDate | appDate:'mediumDate' }}</td>
+                    <td class="small">{{ req.endDate | appDate:'mediumDate' }}</td>
                     <td><strong class="financial-num text-primary">{{ req.totalDays }}</strong></td>
                     <td>
-                      <span
-                        class="hr-badge"
-                        [ngClass]="{
-                          'badge-warning': req.status === 'Pending',
-                          'badge-success': req.status === 'Approved',
-                          'badge-danger': req.status === 'Rejected'
-                        }">
-                        <i
-                          class="fas"
-                          [ngClass]="{
-                            'fa-clock': req.status === 'Pending',
-                            'fa-check-circle': req.status === 'Approved',
-                            'fa-times-circle': req.status === 'Rejected',
-                            'ms-1': ts.isRtl(),
-                            'me-1': !ts.isRtl()
-                          }"></i>
-                        {{ req.status }}
-                      </span>
+                      <app-status-badge [status]="req.status" size="sm" [showIcon]="true" />
                     </td>
                     <td class="small text-danger fw-semibold">
                       {{ req.rejectionNote || '-' }}
@@ -569,13 +554,13 @@ export class DashboardComponent implements OnInit {
   userRole = computed(() => {
     const role = this.authService.currentUser()?.role || 'Employee';
     if (role === 'HR') {
-      return this.ts.t()?.common?.hrAdmin || (this.ts.isRtl() ? 'مسؤول الموارد البشرية' : 'HR Administrator');
+      return this.ts.t().common.hrAdmin;
     }
-    return this.ts.t()?.common?.employee || (this.ts.isRtl() ? 'موظف' : 'Employee');
+    return this.ts.t().common.employee;
   });
   userName = computed(() => {
     const email = this.authService.currentUser()?.email;
-    if (!email) return this.ts.t()?.common?.user || (this.ts.isRtl() ? 'مستخدم' : 'User');
+    if (!email) return this.ts.t().common.user;
     const raw = email.split('@')[0];
     return raw.charAt(0).toUpperCase() + raw.slice(1);
   });
@@ -691,11 +676,11 @@ export class DashboardComponent implements OnInit {
     this.leaveService.approve(leaveId).subscribe({
       next: res => {
         if (res.success) {
-          const msg = this.ts.t().dashboard?.leaveApprovedSuccess || 'Leave request approved successfully!';
+          const msg = this.ts.t().dashboard.leaveApprovedSuccess;
           this.toastService.success(msg);
           this.loadHRDashboard();
         } else {
-          const msg = res.message || this.ts.t().dashboard?.approvalFailed || 'Approval failed';
+          const msg = res.message || this.ts.t().dashboard.approvalFailed;
           this.toastService.error(msg);
         }
       }

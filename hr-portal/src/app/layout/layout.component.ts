@@ -1,10 +1,11 @@
-import { Component, computed, effect, inject, signal, HostListener } from '@angular/core';
+import { Component, computed, inject, signal, HostListener } from '@angular/core';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../core/auth/auth.service';
 import { TranslationService } from '../core/services/translation.service';
 import { ToastService } from '../core/services/toast.service';
+import { ThemeService } from '../core/services/theme.service';
 
 @Component({
   selector: 'app-layout',
@@ -22,7 +23,7 @@ import { ToastService } from '../core/services/toast.service';
             <div class="logo-icon">
               <i class="fas fa-layer-group"></i>
             </div>
-            <span class="logo-text">{{ ts.t()?.common?.hrPortal || (ts.isRtl() ? 'بوابة الموارد البشرية' : 'HR Portal') }}</span>
+            <span class="logo-text">{{ ts.t().common.hrPortal }}</span>
           </div>
           <button class="close-sidebar d-md-none" (click)="toggleSidebar()">
             <i class="fas fa-times"></i>
@@ -31,7 +32,7 @@ import { ToastService } from '../core/services/toast.service';
 
         <div class="sidebar-nav custom-scrollbar">
           <ul class="nav-list">
-            <li class="nav-label">{{ ts.t()?.common?.menu || (ts.isRtl() ? 'القائمة الرئيسية' : 'Main Menu') }}</li>
+            <li class="nav-label">{{ ts.t().common.menu }}</li>
             
             @for (item of navItems(); track item.path) {
               <li class="nav-item">
@@ -67,7 +68,7 @@ import { ToastService } from '../core/services/toast.service';
           </div>
 
           <div class="topbar-right">
-            <button class="action-btn" (click)="toggleTheme()" [title]="isDarkMode() ? (ts.t()?.common?.lightMode || 'Light Mode') : (ts.t()?.common?.darkMode || 'Dark Mode')">
+            <button class="action-btn" (click)="toggleTheme()" [title]="isDarkMode() ? (ts.t().common.lightMode) : (ts.t().common.darkMode)">
               <i class="fas" [class.fa-moon]="!isDarkMode()" [class.fa-sun]="isDarkMode()"></i>
             </button>
             
@@ -97,11 +98,11 @@ import { ToastService } from '../core/services/toast.service';
                   <div class="dropdown-divider"></div>
                   <button class="dropdown-item" (click)="openChangePasswordModal()">
                     <i class="fas fa-key"></i>
-                    <span>{{ ts.t()?.auth?.changePassword || 'Change Password' }}</span>
+                    <span>{{ ts.t().auth.changePassword }}</span>
                   </button>
                   <button class="dropdown-item text-danger" (click)="logout()">
                     <i class="fas fa-sign-out-alt"></i>
-                    <span>{{ ts.t()?.auth?.logout || 'Logout' }}</span>
+                    <span>{{ ts.t().auth.logout }}</span>
                   </button>
                 </div>
               }
@@ -127,7 +128,7 @@ import { ToastService } from '../core/services/toast.service';
             <div class="modal-header">
               <h5 class="modal-title">
                 <i class="fas fa-lock me-2 text-primary"></i>
-                {{ ts.t()?.auth?.changePassword || 'Change Password' }}
+                {{ ts.t().auth.changePassword }}
               </h5>
               <button type="button" class="btn-close" (click)="closeChangePasswordModal()"></button>
             </div>
@@ -135,27 +136,27 @@ import { ToastService } from '../core/services/toast.service';
               <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()">
                 <div class="form-floating mb-3">
                   <input type="password" class="form-control" id="currentPassword" formControlName="currentPassword" placeholder="Current Password">
-                  <label for="currentPassword">{{ ts.t()?.auth?.currentPassword || 'Current Password' }}</label>
+                  <label for="currentPassword">{{ ts.t().auth.currentPassword }}</label>
                   @if (passwordForm.get('currentPassword')?.touched && passwordForm.get('currentPassword')?.invalid) {
                     <div class="text-danger small mt-1">Required</div>
                   }
                 </div>
                 <div class="form-floating mb-3">
                   <input type="password" class="form-control" id="newPassword" formControlName="newPassword" placeholder="New Password">
-                  <label for="newPassword">{{ ts.t()?.auth?.newPassword || 'New Password' }}</label>
+                  <label for="newPassword">{{ ts.t().auth.newPassword }}</label>
                   @if (passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.invalid) {
                     <div class="text-danger small mt-1">Required</div>
                   }
                 </div>
                 <div class="d-flex justify-content-end mt-4">
                   <button type="button" class="btn btn-light me-2" (click)="closeChangePasswordModal()">
-                    {{ ts.t()?.common?.cancel || 'Cancel' }}
+                    {{ ts.t().common.cancel }}
                   </button>
                   <button type="submit" class="btn btn-primary" [disabled]="passwordForm.invalid || isSubmitting()">
                     @if (isSubmitting()) {
                       <i class="fas fa-spinner fa-spin me-2"></i>
                     }
-                    {{ ts.t()?.common?.save || 'Save Changes' }}
+                    {{ ts.t().common.save }}
                   </button>
                 </div>
               </form>
@@ -174,10 +175,11 @@ export class LayoutComponent {
   router = inject(Router);
   fb = inject(FormBuilder);
   document = inject(DOCUMENT);
+  theme = inject(ThemeService);
 
   isSidebarOpen = signal(window.innerWidth > 992);
   isProfileMenuOpen = signal(false);
-  isDarkMode = signal(false);
+  isDarkMode = this.theme.isDark;
   isChangePasswordModalOpen = signal(false);
   isSubmitting = signal(false);
 
@@ -213,22 +215,6 @@ export class LayoutComponent {
     }
   });
 
-  constructor() {
-    effect(() => {
-      const isDark = this.isDarkMode();
-      if (isDark) {
-        this.document.documentElement.setAttribute('data-theme', 'dark');
-      } else {
-        this.document.documentElement.removeAttribute('data-theme');
-      }
-    });
-
-    // Check system preference on load
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      this.isDarkMode.set(true);
-    }
-  }
-
   @HostListener('window:resize')
   onResize() {
     if (window.innerWidth > 992) {
@@ -261,7 +247,7 @@ export class LayoutComponent {
   }
 
   toggleTheme() {
-    this.isDarkMode.update(v => !v);
+    this.theme.toggle();
   }
 
   getUserInitials(): string {
@@ -272,7 +258,7 @@ export class LayoutComponent {
 
   getUserDisplayName(): string {
     const email = this.authService.currentUser()?.email || '';
-    if (!email) return this.ts.t()?.common?.user || (this.ts.isRtl() ? 'مستخدم' : 'User');
+    if (!email) return this.ts.t().common.user;
     const raw = email.split('@')[0];
     return raw.charAt(0).toUpperCase() + raw.slice(1);
   }
@@ -280,9 +266,9 @@ export class LayoutComponent {
   getUserRoleLabel(): string {
     const role = this.authService.currentUser()?.role;
     if (role === 'HR') {
-      return this.ts.t()?.common?.hrAdmin || (this.ts.isRtl() ? 'مسؤول الموارد البشرية' : 'HR Administrator');
+      return this.ts.t().common.hrAdmin;
     }
-    return this.ts.t()?.common?.employee || (this.ts.isRtl() ? 'موظف' : 'Employee');
+    return this.ts.t().common.employee;
   }
 
   getPageTitle(): string {
@@ -321,7 +307,7 @@ export class LayoutComponent {
     
     this.authService.changePassword(currentPassword, newPassword).subscribe({
       next: () => {
-        this.toast.show(this.ts.t()?.auth?.passwordChanged || 'Password changed successfully', 'success');
+        this.toast.show(this.ts.t().auth.passwordChanged, 'success');
         this.closeChangePasswordModal();
         this.isSubmitting.set(false);
       },

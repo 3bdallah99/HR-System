@@ -3,30 +3,32 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 import { PayrollService } from '../../core/services/payroll.service';
 import { EmployeeService } from '../../core/services/employee.service';
 import { CurrencyService } from '../../core/services/currency.service';
 
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 @Component({
   selector: 'app-salary-structure',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, EmptyStateComponent],
   template: `
     <div class="salary-structure-page" [dir]="isRtl() ? 'rtl' : 'ltr'">
       <div class="hr-page-header">
         <div class="header-content">
           <h2 class="header-title">
             <i class="fas fa-sliders-h"></i>
-            <span>{{ t().salaryStructure?.title || (isRtl() ? 'هياكل الرواتب' : 'Salary Structures') }}</span>
+            <span>{{ t().salaryStructure.title }}</span>
           </h2>
           <p class="header-subtitle">
-            {{ isRtl() ? 'تهيئة الرواتب الأساسية، البدلات، والاستقطاعات للموظفين' : 'Configure base salaries, allowances, and fixed deductions' }}
+            {{ t().salaryStructure.configureBaseSalariesAllowances }}
           </p>
         </div>
         <div class="header-actions">
           <button class="btn btn-primary" (click)="toggleForm()">
             <i class="fas" [ngClass]="showForm() ? 'fa-times' : 'fa-plus'"></i> 
-            <span>{{ showForm() ? (t().common?.cancel || (isRtl() ? 'إلغاء' : 'Cancel')) : (t().salaryStructure?.addNew || (isRtl() ? 'إضافة هيكل جديد' : 'Add Structure')) }}</span>
+            <span>{{ showForm() ? (t().common.cancel) : (t().salaryStructure.addNew) }}</span>
           </button>
         </div>
       </div>
@@ -36,16 +38,16 @@ import { CurrencyService } from '../../core/services/currency.service';
         <div class="card-body p-4">
           <h5 class="card-title fw-bold mb-4 d-flex align-items-center gap-2">
             <i class="fas" [ngClass]="editingId() ? 'fa-edit text-primary' : 'fa-plus-circle text-success'"></i>
-            {{ editingId() ? (t().salaryStructure?.editStructure || 'Edit Salary Structure') : (t().salaryStructure?.addNew || 'New Salary Structure') }}
+            {{ editingId() ? (t().salaryStructure.editStructure) : (t().salaryStructure.addNew) }}
           </h5>
 
           <form (ngSubmit)="saveStructure()" #form="ngForm">
             <div class="row g-3">
               <!-- Employee Selection -->
               <div class="col-md-12">
-                <label class="form-label">{{ t().salaryStructure?.employeeId || 'Employee' }} <span class="text-danger">*</span></label>
+                <label class="form-label">{{ t().salaryStructure.employeeId }} <span class="text-danger">*</span></label>
                 <select class="form-select custom-select" name="employeeId" [(ngModel)]="currentForm.employeeId" required [disabled]="editingId() !== null">
-                  <option [ngValue]="null" disabled>{{ t().salaryStructure?.selectEmployee || 'Select Employee...' }}</option>
+                  <option [ngValue]="null" disabled>{{ t().salaryStructure.selectEmployee }}</option>
                   <option *ngFor="let emp of employees()" [ngValue]="emp.id">
                     {{ emp.name }} (#{{ emp.id }}) {{ emp.departmentName ? '— ' + emp.departmentName : '' }}
                   </option>
@@ -54,32 +56,32 @@ import { CurrencyService } from '../../core/services/currency.service';
 
               <!-- Earnings Column -->
               <div class="col-md-6">
-                <div class="p-3 rounded-3 bg-light border border-light-subtle h-100">
+                <div class="p-3 rounded-3 bg-muted border border-soft h-100">
                   <h6 class="fw-bold text-success mb-3">
-                    <i class="fas fa-plus-circle me-1"></i> {{ t().salaryStructure?.totalEarnings || 'Earnings & Allowances' }}
+                    <i class="fas fa-plus-circle me-1"></i> {{ t().salaryStructure.totalEarnings }}
                   </h6>
                   <div class="mb-3">
-                    <label class="form-label small">{{ t().salaryStructure?.basicSalary || 'Basic Salary' }} <span class="text-danger">*</span></label>
+                    <label class="form-label small">{{ t().salaryStructure.basicSalary }} <span class="text-danger">*</span></label>
                     <input type="number" class="form-control custom-input" name="basicSalary" [(ngModel)]="currentForm.basicSalary" (wheel)="$any($event.target).blur()" required min="0">
                   </div>
                   <div class="mb-3">
-                    <label class="form-label small">{{ t().salaryStructure?.housingAllowance || 'Housing Allowance' }}</label>
+                    <label class="form-label small">{{ t().salaryStructure.housingAllowance }}</label>
                     <input type="number" class="form-control custom-input" name="housingAllowance" [(ngModel)]="currentForm.housingAllowance" (wheel)="$any($event.target).blur()" min="0">
                   </div>
                   <div class="mb-3">
-                    <label class="form-label small">{{ t().salaryStructure?.transportAllowance || 'Transport Allowance' }}</label>
+                    <label class="form-label small">{{ t().salaryStructure.transportAllowance }}</label>
                     <input type="number" class="form-control custom-input" name="transportationAllowance" [(ngModel)]="currentForm.transportationAllowance" (wheel)="$any($event.target).blur()" min="0">
                   </div>
                   <div class="mb-3">
-                    <label class="form-label small">{{ t().salaryStructure?.mealAllowance || 'Meal Allowance' }}</label>
+                    <label class="form-label small">{{ t().salaryStructure.mealAllowance }}</label>
                     <input type="number" class="form-control custom-input" name="mealAllowance" [(ngModel)]="currentForm.mealAllowance" (wheel)="$any($event.target).blur()" min="0">
                   </div>
                   <div class="mb-3">
-                    <label class="form-label small">{{ t().salaryStructure?.otherAllowances || 'Other Allowances' }}</label>
+                    <label class="form-label small">{{ t().salaryStructure.otherAllowances }}</label>
                     <input type="number" class="form-control custom-input" name="otherAllowances" [(ngModel)]="currentForm.otherAllowances" (wheel)="$any($event.target).blur()" min="0">
                   </div>
                   <div class="mb-2">
-                    <label class="form-label small">{{ t().salaryStructure?.overtimePay || 'Overtime Pay' }}</label>
+                    <label class="form-label small">{{ t().salaryStructure.overtimePay }}</label>
                     <input type="number" class="form-control custom-input" name="overtimePay" [(ngModel)]="currentForm.overtimePay" (wheel)="$any($event.target).blur()" min="0">
                   </div>
                 </div>
@@ -87,36 +89,36 @@ import { CurrencyService } from '../../core/services/currency.service';
 
               <!-- Deductions Column -->
               <div class="col-md-6">
-                <div class="p-3 rounded-3 bg-light border border-light-subtle h-100">
+                <div class="p-3 rounded-3 bg-muted border border-soft h-100">
                   <h6 class="fw-bold text-danger mb-3">
-                    <i class="fas fa-minus-circle me-1"></i> {{ t().salaryStructure?.totalDeductions || 'Fixed Deductions' }}
+                    <i class="fas fa-minus-circle me-1"></i> {{ t().salaryStructure.totalDeductions }}
                   </h6>
                   <div class="mb-3">
-                    <label class="form-label small">{{ t().salaryStructure?.socialInsurance || 'Social Insurance' }}</label>
+                    <label class="form-label small">{{ t().salaryStructure.socialInsurance }}</label>
                     <input type="number" class="form-control custom-input" name="socialInsurance" [(ngModel)]="currentForm.socialInsurance" (wheel)="$any($event.target).blur()" min="0">
                   </div>
                   <div class="mb-3">
-                    <label class="form-label small">{{ t().salaryStructure?.taxAmount || 'Income Tax' }}</label>
+                    <label class="form-label small">{{ t().salaryStructure.taxAmount }}</label>
                     <input type="number" class="form-control custom-input" name="taxAmount" [(ngModel)]="currentForm.taxAmount" (wheel)="$any($event.target).blur()" min="0">
                   </div>
                   <div class="mb-3">
-                    <label class="form-label small">{{ t().salaryStructure?.otherDeductions || 'Other Deductions' }}</label>
+                    <label class="form-label small">{{ t().salaryStructure.otherDeductions }}</label>
                     <input type="number" class="form-control custom-input" name="otherDeductions" [(ngModel)]="currentForm.otherDeductions" (wheel)="$any($event.target).blur()" min="0">
                   </div>
 
                   <!-- Summary Box in Form -->
-                  <div class="card border-0 bg-white shadow-sm p-3 mt-4">
+                  <div class="card border-0 bg-surface shadow-sm p-3 mt-4">
                     <div class="d-flex justify-content-between text-muted small mb-1">
-                      <span>{{ t().salaryStructure?.totalEarnings || 'Total Earnings' }}:</span>
+                      <span>{{ t().salaryStructure.totalEarnings }}:</span>
                       <strong class="text-success">{{ computedTotalEarnings() | number:'1.2-2' }} {{ currency.currencySymbol() }}</strong>
                     </div>
                     <div class="d-flex justify-content-between text-muted small mb-2">
-                      <span>{{ t().salaryStructure?.totalDeductions || 'Total Deductions' }}:</span>
+                      <span>{{ t().salaryStructure.totalDeductions }}:</span>
                       <strong class="text-danger">{{ computedTotalDeductions() | number:'1.2-2' }} {{ currency.currencySymbol() }}</strong>
                     </div>
                     <hr class="my-2">
                     <div class="d-flex justify-content-between align-items-center">
-                      <span class="fw-bold">{{ t().salaryStructure?.estimatedNet || 'Estimated Net Pay' }}:</span>
+                      <span class="fw-bold">{{ t().salaryStructure.estimatedNet }}:</span>
                       <span class="fs-5 fw-bold text-primary">{{ computedNetPay() | number:'1.2-2' }} {{ currency.currencySymbol() }}</span>
                     </div>
                   </div>
@@ -126,11 +128,11 @@ import { CurrencyService } from '../../core/services/currency.service';
 
             <div class="mt-4 d-flex justify-content-end gap-2">
               <button type="button" class="btn btn-outline-secondary" (click)="toggleForm()">
-                {{ t().common?.cancel || 'Cancel' }}
+                {{ t().common.cancel }}
               </button>
               <button type="submit" class="btn btn-success premium-btn" [disabled]="form.invalid || saving() || !currentForm.employeeId">
                 <i class="fas" [ngClass]="saving() ? 'fa-spinner fa-spin' : 'fa-save'"></i>
-                <span class="ms-2 me-2">{{ t().common?.save || 'Save Structure' }}</span>
+                <span class="ms-2 me-2">{{ t().common.save }}</span>
               </button>
             </div>
           </form>
@@ -143,12 +145,12 @@ import { CurrencyService } from '../../core/services/currency.service';
           <table class="hr-table align-middle">
             <thead>
               <tr>
-                <th>{{ t().salaryStructure?.employeeId || (isRtl() ? 'الموظف' : 'Employee') }}</th>
-                <th class="text-num">{{ t().salaryStructure?.basicSalary || (isRtl() ? 'الأساسي' : 'Basic Salary') }}</th>
-                <th class="text-num">{{ t().salaryStructure?.housingAllowance || (isRtl() ? 'البدلات' : 'Allowances') }}</th>
-                <th class="text-num">{{ t().salaryStructure?.totalDeductions || (isRtl() ? 'الاستقطاعات' : 'Deductions') }}</th>
-                <th class="text-num">{{ t().salaryStructure?.estimatedNet || (isRtl() ? 'الصافي التقديري' : 'Estimated Net') }}</th>
-                <th class="text-end">{{ t().common?.actions || (isRtl() ? 'الإجراءات' : 'Actions') }}</th>
+                <th>{{ t().salaryStructure.employeeId }}</th>
+                <th class="text-num">{{ t().salaryStructure.basicSalary }}</th>
+                <th class="text-num">{{ t().salaryStructure.housingAllowance }}</th>
+                <th class="text-num">{{ t().salaryStructure.totalDeductions }}</th>
+                <th class="text-num">{{ t().salaryStructure.estimatedNet }}</th>
+                <th class="text-end">{{ t().common.actions }}</th>
               </tr>
             </thead>
             <tbody>
@@ -156,9 +158,8 @@ import { CurrencyService } from '../../core/services/currency.service';
                 <tr><td colspan="6" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr>
               } @else if (structures().length === 0) {
                 <tr>
-                  <td colspan="6" class="text-center empty-state py-5">
-                    <i class="fas fa-sitemap fa-3x mb-3 text-muted opacity-50 d-block"></i>
-                    <p class="text-muted mb-0">{{ t().salaryStructure?.noSalaryStructures || (isRtl() ? 'لا توجد هياكل رواتب مسجلة حتى الآن.' : 'No salary structures registered yet.') }}</p>
+                  <td colspan="6">
+                    <app-empty-state icon="fa-sitemap" [title]="t().salaryStructure.noSalaryStructures" />
                   </td>
                 </tr>
               } @else {
@@ -167,7 +168,7 @@ import { CurrencyService } from '../../core/services/currency.service';
                     <td>
                       <div class="d-flex align-items-center gap-2">
                         <span class="hr-badge badge-neutral">#{{ item.employeeId }}</span>
-                        <span class="fw-semibold">{{ item.employeeName || (isRtl() ? 'موظف #' + item.employeeId : 'Employee #' + item.employeeId) }}</span>
+                        <span class="fw-semibold">{{ item.employeeName || (t().common.employee + ' #' + item.employeeId) }}</span>
                       </div>
                     </td>
                     <td class="text-num hr-currency fw-semibold">{{ item.basicSalary | number:'1.2-2' }}</td>
@@ -216,6 +217,7 @@ import { CurrencyService } from '../../core/services/currency.service';
 export class SalaryStructureComponent implements OnInit {
   ts = inject(TranslationService);
   toast = inject(ToastService);
+  confirmDialog = inject(ConfirmDialogService);
   payrollService = inject(PayrollService);
   employeeService = inject(EmployeeService);
   currency = inject(CurrencyService);
@@ -340,26 +342,30 @@ export class SalaryStructureComponent implements OnInit {
     ob$.subscribe({
       next: () => {
         this.saving.set(false);
-        this.toast.show(this.t().common?.saveSuccess || 'Saved successfully.', 'success');
+        this.toast.show(this.t().salaryStructure.saveSuccess, 'success');
         this.loadStructures();
         this.toggleForm();
       },
       error: (err) => {
         this.saving.set(false);
-        this.toast.show(err.error?.message || (this.t().common?.saveError || 'Failed to save.'), 'error');
+        this.toast.show(err.error?.message || this.t().salaryStructure.saveError, 'error');
       }
     });
   }
 
-  deleteStructure(employeeId: number) {
-    if (confirm(this.t().common?.confirmDelete || 'Are you sure you want to delete this salary structure?')) {
+  async deleteStructure(employeeId: number) {
+    const confirmed = await this.confirmDialog.confirm({
+      message: this.t().salaryStructure.confirmDelete,
+      danger: true
+    });
+    if (confirmed) {
       this.payrollService.deleteSalaryStructure(employeeId).subscribe({
         next: () => {
-          this.toast.show(this.t().common?.deleteSuccess || 'Deleted successfully.', 'success');
+          this.toast.show(this.t().salaryStructure.deleteSuccess, 'success');
           this.loadStructures();
         },
         error: (err) => {
-          this.toast.show(err.error?.message || (this.t().common?.deleteError || 'Failed to delete.'), 'error');
+          this.toast.show(err.error?.message || this.t().salaryStructure.deleteError, 'error');
         }
       });
     }

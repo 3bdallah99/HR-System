@@ -25,11 +25,11 @@ export class CurrencyService {
   currentCurrency = computed(() => SUPPORTED_CURRENCIES[0]);
 
   currencySymbol = computed(() => {
-    return this.ts.isRtl() ? 'ريال' : 'SAR';
+    return this.ts.t().common.sar;
   });
 
   currencyName = computed(() => {
-    return this.ts.isRtl() ? 'ريال سعودي' : 'Saudi Riyal';
+    return this.ts.t().common.saudiRiyal;
   });
 
   constructor() {

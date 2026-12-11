@@ -6,34 +6,38 @@ import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
 
+import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { StatusBadgeComponent } from '../../shared/ui/status-badge.component';
+import { AppDatePipe } from '../../shared/pipes/app-date.pipe';
+import { LeaveTypePipe } from '../../shared/pipes/leave-type.pipe';
 @Component({
   selector: 'app-leave-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, EmptyStateComponent, StatusBadgeComponent, AppDatePipe, LeaveTypePipe],
   template: `
     <div class="page-container" [class.rtl]="ts.isRtl()">
       <!-- Top Header & Actions -->
       <div class="hr-page-header mb-4">
         <div class="header-content">
-          <h2 class="page-title mb-0">{{ ts.isRtl() ? 'طلبات الإجازات' : 'Leave Requests' }}</h2>
-          <p class="page-subtitle mb-0">{{ ts.isRtl() ? 'متابعة وإدارة ومراجعة طلبات إجازات الموظفين' : 'Manage, review, and submit leave requests' }}</p>
+          <h2 class="page-title mb-0">{{ ts.t().leaves.leaveRequests }}</h2>
+          <p class="page-subtitle mb-0">{{ ts.t().leaves.manageReviewAndSubmit }}</p>
         </div>
 
         <div class="header-actions">
           <!-- View Switcher -->
           <div class="view-mode-toggle btn-group p-1 rounded-pill bg-surface border">
             <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'table'" (click)="viewMode.set('table')">
-              <i class="fas fa-list me-1"></i> {{ ts.isRtl() ? 'جدول' : 'Table' }}
+              <i class="fas fa-list me-1"></i> {{ ts.t().leaves.table }}
             </button>
             <button class="btn btn-sm rounded-pill px-3" [class.active]="viewMode() === 'cards'" (click)="viewMode.set('cards')">
-              <i class="fas fa-th-large me-1"></i> {{ ts.isRtl() ? 'كروت' : 'Cards' }}
+              <i class="fas fa-th-large me-1"></i> {{ ts.t().leaves.cards }}
             </button>
           </div>
 
           <!-- Request Leave Button -->
           <button class="btn btn-primary d-flex align-items-center gap-2" (click)="toggleForm()">
             <i class="fas fa-calendar-plus"></i>
-            {{ ts.isRtl() ? 'طلب إجازة جديدة' : 'Request Leave' }}
+            {{ ts.t().leaves.requestLeave }}
           </button>
         </div>
       </div>
@@ -41,29 +45,29 @@ import { ToastService } from '../../core/services/toast.service';
       <!-- Filter Toolbar -->
       <div class="hr-filter-bar mb-4" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) auto; align-items: end;">
         <div class="filter-item">
-          <label class="filter-label">{{ ts.isRtl() ? 'البحث السريع' : 'Search' }}</label>
+          <label class="filter-label">{{ ts.t().common.search }}</label>
           <div class="input-group">
             <span class="input-group-text bg-transparent border-end-0 text-muted">
               <i class="fas fa-search"></i>
             </span>
             <input type="text" class="form-control border-start-0" 
-                   [placeholder]="ts.isRtl() ? 'بحث بالاسم أو السبب...' : 'Search by name or reason...'"
+                   [placeholder]="ts.t().leaves.searchByNameOr"
                    [value]="searchTerm()" (input)="updateSearch($event)">
           </div>
         </div>
 
         <div class="filter-item">
-          <label class="filter-label">{{ ts.isRtl() ? 'الحالة' : 'Status' }}</label>
+          <label class="filter-label">{{ ts.t().leaves.status }}</label>
           <select class="form-select" (change)="onStatusFilter($event)">
-            <option value="">{{ ts.isRtl() ? 'جميع الحالات' : 'All Statuses' }}</option>
-            <option value="Pending">{{ ts.isRtl() ? 'قيد الانتظار (Pending)' : 'Pending' }}</option>
-            <option value="Approved">{{ ts.isRtl() ? 'تمت الموافقة (Approved)' : 'Approved' }}</option>
-            <option value="Rejected">{{ ts.isRtl() ? 'مرفوض (Rejected)' : 'Rejected' }}</option>
+            <option value="">{{ ts.t().leaves.allStatuses }}</option>
+            <option value="Pending">{{ ts.t().leaves.pending }}</option>
+            <option value="Approved">{{ ts.t().leaves.approved }}</option>
+            <option value="Rejected">{{ ts.t().leaves.rejected }}</option>
           </select>
         </div>
 
         <div class="filter-item text-md-end text-muted small align-self-center pb-2">
-          <span>{{ ts.isRtl() ? 'إجمالي الطلبات:' : 'Total Requests:' }} <strong class="text-primary financial-num">{{ filteredItems().length }}</strong></span>
+          <span>{{ ts.t().leaves.totalRequests }} <strong class="text-primary financial-num">{{ filteredItems().length }}</strong></span>
         </div>
       </div>
 
@@ -73,8 +77,8 @@ import { ToastService } from '../../core/services/toast.service';
           <div class="card-header border-0 bg-gradient-primary text-white p-4">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <h5 class="fw-bold mb-1">{{ ts.isRtl() ? 'تقديم طلب إجازة' : 'Submit Leave Request' }}</h5>
-                <p class="small text-white-50 mb-0">{{ ts.isRtl() ? 'يرجى تحديد نوع وتواريخ الإجازة مع إيضاح السبب' : 'Specify leave type, dates, and reason for review' }}</p>
+                <h5 class="fw-bold mb-1">{{ ts.t().leaves.submitLeaveRequest }}</h5>
+                <p class="small text-white-50 mb-0">{{ ts.t().leaves.specifyLeaveTypeDates }}</p>
               </div>
               <button class="btn btn-sm btn-light btn-close-white rounded-circle" (click)="closeForm()">
                 <i class="fas fa-times"></i>
@@ -88,45 +92,45 @@ import { ToastService } from '../../core/services/toast.service';
                 <div class="col-md-4">
                   <div class="form-floating">
                     <select class="form-select rounded-3" id="leaveType" formControlName="leaveType">
-                      <option value="Annual">{{ ts.isRtl() ? 'سنوية (Annual)' : 'Annual' }}</option>
-                      <option value="Sick">{{ ts.isRtl() ? 'مرضية (Sick)' : 'Sick' }}</option>
-                      <option value="Casual">{{ ts.isRtl() ? 'عارضة (Casual)' : 'Casual' }}</option>
-                      <option value="Maternity">{{ ts.isRtl() ? 'أمومة (Maternity)' : 'Maternity' }}</option>
-                      <option value="Unpaid">{{ ts.isRtl() ? 'بدون راتب (Unpaid)' : 'Unpaid' }}</option>
+                      <!-- Values must match the backend LeaveType enum: Sick, Vacation, Unpaid, Casual -->
+                      <option value="Vacation">{{ ts.t().leaves.annual }}</option>
+                      <option value="Sick">{{ ts.t().leaves.sick }}</option>
+                      <option value="Casual">{{ ts.t().leaves.casual }}</option>
+                      <option value="Unpaid">{{ ts.t().leaves.unpaid }}</option>
                     </select>
-                    <label for="leaveType">{{ ts.isRtl() ? 'نوع الإجازة' : 'Leave Type' }} *</label>
+                    <label for="leaveType">{{ ts.t().leaves.leaveType }} *</label>
                   </div>
                 </div>
 
                 <div class="col-md-4">
                   <div class="form-floating">
-                    <input type="date" class="form-control rounded-3" id="startDate" formControlName="startDate" placeholder="تاريخ البدء">
-                    <label for="startDate">{{ ts.isRtl() ? 'تاريخ البدء' : 'Start Date' }} *</label>
+                    <input type="date" class="form-control rounded-3" id="startDate" formControlName="startDate" placeholder=" ">
+                    <label for="startDate">{{ ts.t().leaves.startDate }} *</label>
                   </div>
                 </div>
 
                 <div class="col-md-4">
                   <div class="form-floating">
-                    <input type="date" class="form-control rounded-3" id="endDate" formControlName="endDate" placeholder="تاريخ الانتهاء">
-                    <label for="endDate">{{ ts.isRtl() ? 'تاريخ الانتهاء' : 'End Date' }} *</label>
+                    <input type="date" class="form-control rounded-3" id="endDate" formControlName="endDate" placeholder=" ">
+                    <label for="endDate">{{ ts.t().leaves.endDate }} *</label>
                   </div>
                 </div>
 
                 <div class="col-12">
                   <div class="form-floating">
-                    <textarea class="form-control rounded-3" id="reason" formControlName="reason" style="height: 100px" placeholder="سبب الإجازة"></textarea>
-                    <label for="reason">{{ ts.isRtl() ? 'سبب الإجازة والملاحظات' : 'Reason / Notes' }}</label>
+                    <textarea class="form-control rounded-3" id="reason" formControlName="reason" style="height: 100px" placeholder=" "></textarea>
+                    <label for="reason">{{ ts.t().leaves.reasonNotes }}</label>
                   </div>
                 </div>
               </div>
 
               <div class="d-flex justify-content-end mt-4 gap-2">
                 <button type="button" class="btn btn-light rounded-pill px-4" (click)="closeForm()">
-                  {{ ts.isRtl() ? 'إلغاء' : 'Cancel' }}
+                  {{ ts.t().common.cancel }}
                 </button>
                 <button type="submit" class="btn btn-primary btn-premium rounded-pill px-5" [disabled]="form.invalid || submitting()">
                   <i class="fas fa-spinner fa-spin me-2" *ngIf="submitting()"></i>
-                  {{ ts.isRtl() ? 'إرسال الطلب' : 'Submit Request' }}
+                  {{ ts.t().leaves.submitRequest }}
                 </button>
               </div>
             </form>
@@ -155,34 +159,32 @@ import { ToastService } from '../../core/services/toast.service';
                 <div class="leave-card-modern p-4 rounded-4 shadow-sm position-relative" (click)="viewLeaveDetails(item)">
                   <div class="d-flex justify-content-between align-items-start mb-3">
                     <div>
-                      <h5 class="fw-bold mb-1 text-card-title">{{ item.employeeName || 'موظف' }}</h5>
+                      <h5 class="fw-bold mb-1 text-card-title">{{ item.employeeName || ts.t().common.employee }}</h5>
                       <span class="small text-muted">{{ item.departmentName || '-' }}</span>
                     </div>
 
-                    <span class="badge px-3 py-2 rounded-pill shadow-sm" [ngClass]="getStatusBadgeClass(item.status)">
-                      {{ getStatusArabic(item.status) }}
-                    </span>
+                    <app-status-badge [status]="item.status" />
                   </div>
 
                   <div class="leave-details-box p-3 rounded-3 bg-surface border mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                      <span class="text-muted small"><i class="fas fa-tag me-1 text-primary"></i> نوع الإجازة:</span>
-                      <strong class="text-primary">{{ item.leaveType }}</strong>
+                      <span class="text-muted small"><i class="fas fa-tag me-1 text-primary"></i> {{ ts.t().leaves.leaveTypeLabel }}</span>
+                      <strong class="text-primary">{{ item.leaveType | leaveType }}</strong>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                      <span class="text-muted small"><i class="fas fa-calendar-alt me-1 text-info"></i> الفترة:</span>
-                      <span class="small font-monospace">{{ item.startDate | date:'shortDate' }} - {{ item.endDate | date:'shortDate' }}</span>
+                      <span class="text-muted small"><i class="fas fa-calendar-alt me-1 text-info"></i> {{ ts.t().leaves.periodLabel }}</span>
+                      <span class="small font-monospace">{{ item.startDate | appDate:'shortDate' }} - {{ item.endDate | appDate:'shortDate' }}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center">
-                      <span class="text-muted small"><i class="fas fa-clock me-1 text-warning"></i> عدد الأيام:</span>
-                      <span class="badge bg-secondary bg-opacity-10 text-dark rounded-pill">{{ item.totalDays || 1 }} يوم</span>
+                      <span class="text-muted small"><i class="fas fa-clock me-1 text-warning"></i> {{ ts.t().leaves.daysLabel }}</span>
+                      <span class="badge bg-secondary bg-opacity-10 text-strong rounded-pill">{{ item.totalDays || 1 }} {{ ts.t().leaves.day }}</span>
                     </div>
                   </div>
 
                   <div class="pt-2 border-top d-flex justify-content-between align-items-center text-muted small">
-                    <span class="text-truncate" style="max-width: 180px;">{{ item.reason || 'لا يوجد سبب محدد' }}</span>
+                    <span class="text-truncate" style="max-width: 180px;">{{ item.reason || ts.t().leaves.noReason }}</span>
                     <span class="text-primary fw-bold click-hint">
-                      {{ ts.isRtl() ? 'تفاصيل' : 'Details' }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
+                      {{ ts.t().leaves.details }} <i class="fas" [class.fa-arrow-left]="ts.isRtl()" [class.fa-arrow-right]="!ts.isRtl()"></i>
                     </span>
                   </div>
                 </div>
@@ -199,13 +201,13 @@ import { ToastService } from '../../core/services/toast.service';
             <table class="hr-table">
               <thead>
                 <tr>
-                  <th>{{ ts.isRtl() ? 'الموظف' : 'Employee' }}</th>
-                  <th>{{ ts.isRtl() ? 'النوع' : 'Type' }}</th>
-                  <th>{{ ts.isRtl() ? 'تاريخ البدء' : 'Start Date' }}</th>
-                  <th>{{ ts.isRtl() ? 'تاريخ الانتهاء' : 'End Date' }}</th>
-                  <th>{{ ts.isRtl() ? 'الأيام' : 'Days' }}</th>
-                  <th>{{ ts.isRtl() ? 'الحالة' : 'Status' }}</th>
-                  <th class="text-end">{{ ts.isRtl() ? 'الإجراءات' : 'Actions' }}</th>
+                  <th>{{ ts.t().common.employee }}</th>
+                  <th>{{ ts.t().common.type }}</th>
+                  <th>{{ ts.t().leaves.startDate }}</th>
+                  <th>{{ ts.t().leaves.endDate }}</th>
+                  <th>{{ ts.t().common.days }}</th>
+                  <th>{{ ts.t().leaves.status }}</th>
+                  <th class="text-end">{{ ts.t().common.actions }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -227,29 +229,27 @@ import { ToastService } from '../../core/services/toast.service';
                   @for (item of filteredItems(); track item.id) {
                     <tr class="modern-row" (click)="viewLeaveDetails(item)">
                       <td class="fw-bold text-card-title hover-underline">
-                        {{ item.employeeName || 'موظف' }}
+                        {{ item.employeeName || ts.t().common.employee }}
                       </td>
                       <td>
                         <span class="hr-badge badge-neutral">
-                          {{ item.leaveType }}
+                          {{ item.leaveType | leaveType }}
                         </span>
                       </td>
-                      <td class="text-muted">{{ item.startDate | date:'mediumDate' }}</td>
-                      <td class="text-muted">{{ item.endDate | date:'mediumDate' }}</td>
+                      <td class="text-muted">{{ item.startDate | appDate:'mediumDate' }}</td>
+                      <td class="text-muted">{{ item.endDate | appDate:'mediumDate' }}</td>
                       <td><span class="financial-num fw-bold">{{ item.totalDays || 1 }}</span></td>
                       <td>
-                        <span class="hr-badge" [ngClass]="getStatusBadgeClass(item.status)">
-                          {{ getStatusArabic(item.status) }}
-                        </span>
+                        <app-status-badge [status]="item.status" size="sm" />
                       </td>
                       <td class="text-end" (click)="$event.stopPropagation()">
                         @if (item.status === 'Pending' && authService.isHR()) {
                           <div class="btn-group btn-group-sm">
                             <button class="btn btn-sm btn-success" (click)="approve(item.id)">
-                              <i class="fas fa-check me-1"></i> {{ ts.isRtl() ? 'قبول' : 'Approve' }}
+                              <i class="fas fa-check me-1"></i> {{ ts.t().leaves.approve }}
                             </button>
                             <button class="btn btn-sm btn-outline-danger" (click)="reject(item.id)">
-                              <i class="fas fa-times me-1"></i> {{ ts.isRtl() ? 'رفض' : 'Reject' }}
+                              <i class="fas fa-times me-1"></i> {{ ts.t().leaves.reject }}
                             </button>
                           </div>
                         } @else {
@@ -263,12 +263,8 @@ import { ToastService } from '../../core/services/toast.service';
                 @if (!loading() && filteredItems().length === 0) {
                   <tr>
                     <td colspan="7" class="text-center py-5">
-                      <div class="empty-state py-4">
-                        <div class="empty-icon-wrapper mx-auto mb-3">
-                          <i class="fas fa-calendar-times text-muted fa-3x"></i>
-                        </div>
-                        <h5 class="fw-bold">{{ ts.isRtl() ? 'لا توجد طلبات إجازة تطابق البحث' : 'No Leave Requests Found' }}</h5>
-                      </div>
+                      <app-empty-state icon="fa-calendar-times"
+                                       [title]="ts.t().leaves.noLeaveRequestsFound" />
                     </td>
                   </tr>
                 }
@@ -291,9 +287,9 @@ import { ToastService } from '../../core/services/toast.service';
                   <i class="fas fa-plane-departure fa-lg"></i>
                 </div>
                 <div>
-                  <h3 class="fw-bold mb-1">{{ selectedLeave().employeeName || 'طلب إجازة' }}</h3>
-                  <span class="badge bg-white text-dark rounded-pill px-3 py-1 shadow-sm">
-                    {{ selectedLeave().leaveType }} • {{ selectedLeave().totalDays || 1 }} يوم
+                  <h3 class="fw-bold mb-1">{{ selectedLeave().employeeName || ts.t().leaves.leaveRequest }}</h3>
+                  <span class="badge bg-surface text-strong rounded-pill px-3 py-1 shadow-sm">
+                    {{ selectedLeave().leaveType | leaveType }} • {{ selectedLeave().totalDays || 1 }} {{ ts.t().leaves.day }}
                   </span>
                 </div>
               </div>
@@ -301,40 +297,35 @@ import { ToastService } from '../../core/services/toast.service';
 
             <div class="modal-profile-body p-4">
               <h6 class="text-uppercase text-muted fw-bold mb-3 small">
-                {{ ts.isRtl() ? 'تفاصيل الطلب' : 'Request Information' }}
+                {{ ts.t().leaves.requestInformation }}
               </h6>
 
               <div class="row g-3 mb-4">
                 <div class="col-md-6">
                   <div class="info-box p-3 rounded-3 bg-surface border">
-                    <small class="text-muted d-block">{{ ts.isRtl() ? 'تاريخ البدء' : 'Start Date' }}</small>
-                    <span class="fw-bold fs-6">{{ selectedLeave().startDate | date:'fullDate' }}</span>
+                    <small class="text-muted d-block">{{ ts.t().leaves.startDate }}</small>
+                    <span class="fw-bold fs-6">{{ selectedLeave().startDate | appDate:'fullDate' }}</span>
                   </div>
                 </div>
 
                 <div class="col-md-6">
                   <div class="info-box p-3 rounded-3 bg-surface border">
-                    <small class="text-muted d-block">{{ ts.isRtl() ? 'تاريخ الانتهاء' : 'End Date' }}</small>
-                    <span class="fw-bold fs-6">{{ selectedLeave().endDate | date:'fullDate' }}</span>
+                    <small class="text-muted d-block">{{ ts.t().leaves.endDate }}</small>
+                    <span class="fw-bold fs-6">{{ selectedLeave().endDate | appDate:'fullDate' }}</span>
                   </div>
                 </div>
 
                 <div class="col-12">
                   <div class="info-box p-3 rounded-3 bg-surface border">
-                    <small class="text-muted d-block">{{ ts.isRtl() ? 'السبب والملاحظات' : 'Reason / Notes' }}</small>
-                    <p class="mb-0 fw-medium text-dark mt-1">{{ selectedLeave().reason || 'لا توجد ملاحظات مرفقة.' }}</p>
+                    <small class="text-muted d-block">{{ ts.t().leaves.reasonNotes }}</small>
+                    <p class="mb-0 fw-medium text-strong mt-1">{{ selectedLeave().reason || ts.t().common.notes }}</p>
                   </div>
                 </div>
 
                 <div class="col-12">
                   <div class="info-box p-3 rounded-3 bg-surface border d-flex justify-content-between align-items-center">
-                    <div>
-                      <small class="text-muted d-block">{{ ts.isRtl() ? 'الحالة الحالية' : 'Current Status' }}</small>
-                      <strong class="fs-5">{{ getStatusArabic(selectedLeave().status) }}</strong>
-                    </div>
-                    <span class="badge px-4 py-2 rounded-pill fs-6" [ngClass]="getStatusBadgeClass(selectedLeave().status)">
-                      {{ selectedLeave().status }}
-                    </span>
+                    <small class="text-muted">{{ ts.t().leaves.currentStatus }}</small>
+                    <app-status-badge [status]="selectedLeave().status" size="lg" [showIcon]="true" />
                   </div>
                 </div>
               </div>
@@ -343,10 +334,10 @@ import { ToastService } from '../../core/services/toast.service';
               @if (selectedLeave().status === 'Pending' && authService.isHR()) {
                 <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                   <button class="btn btn-danger rounded-pill px-4" (click)="reject(selectedLeave().id); closeLeaveDetails()">
-                    <i class="fas fa-times me-1"></i> {{ ts.isRtl() ? 'رفض الطلب' : 'Reject' }}
+                    <i class="fas fa-times me-1"></i> {{ ts.t().leaves.reject }}
                   </button>
                   <button class="btn btn-success rounded-pill px-5" (click)="approve(selectedLeave().id); closeLeaveDetails()">
-                    <i class="fas fa-check me-1"></i> {{ ts.isRtl() ? 'موافقة وقبول' : 'Approve' }}
+                    <i class="fas fa-check me-1"></i> {{ ts.t().leaves.approve }}
                   </button>
                 </div>
               }
@@ -362,7 +353,7 @@ import { ToastService } from '../../core/services/toast.service';
     .rtl .text-end { text-align: left !important; }
 
     .btn-premium {
-      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
       border: none;
       transition: all 0.25s ease;
       color: white;
@@ -375,7 +366,7 @@ import { ToastService } from '../../core/services/toast.service';
 
     .view-mode-toggle { background: var(--bg-surface-solid, #ffffff); }
     .view-mode-toggle .btn { border: none; color: var(--text-secondary, #64748b); font-weight: 500; }
-    .view-mode-toggle .btn.active { background: #3b82f6; color: #ffffff; }
+    .view-mode-toggle .btn.active { background: var(--accent); color: #ffffff; }
 
     .toolbar-card, .leave-card-modern, .modern-table-card {
       background: var(--bg-surface-solid, #ffffff);
@@ -389,7 +380,7 @@ import { ToastService } from '../../core/services/toast.service';
     .leave-card-modern:hover {
       transform: translateY(-4px);
       box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.15) !important;
-      border-color: #3b82f6 !important;
+      border-color: var(--accent) !important;
     }
 
     .glass-input-group, .bg-surface-select {
@@ -435,9 +426,9 @@ import { ToastService } from '../../core/services/toast.service';
       backdrop-filter: blur(10px); color: white; display: flex; align-items: center; justify-content: center;
     }
 
-    .badge-pending { background-color: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
-    .badge-approved { background-color: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge-rejected { background-color: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-pending { background-color: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-approved { background-color: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-rejected { background-color: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
   `]
 })
 export class LeaveListComponent implements OnInit {
@@ -458,7 +449,7 @@ export class LeaveListComponent implements OnInit {
   selectedLeave = signal<any | null>(null);
 
   form: FormGroup = this.fb.group({
-    leaveType: ['Annual', Validators.required],
+    leaveType: ['Vacation', Validators.required],
     startDate: ['', Validators.required],
     endDate: ['', Validators.required],
     reason: ['']
@@ -500,7 +491,7 @@ export class LeaveListComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.toast.show(this.ts.isRtl() ? 'فشل تحميل طلبات الإجازات' : 'Failed to load leave requests', 'error');
+        this.toast.show(this.ts.t().leaves.failedToLoadLeave, 'error');
         this.loading.set(false);
       }
     });
@@ -528,54 +519,39 @@ export class LeaveListComponent implements OnInit {
 
   closeForm() {
     this.showForm.set(false);
-    this.form.reset({ leaveType: 'Annual', startDate: '', endDate: '', reason: '' });
+    this.form.reset({ leaveType: 'Vacation', startDate: '', endDate: '', reason: '' });
   }
 
-  getStatusBadgeClass(status: string): string {
-    switch (status) {
-      case 'Approved': return 'badge-success';
-      case 'Rejected': return 'badge-danger';
-      default: return 'badge-warning';
-    }
-  }
-
-  getStatusArabic(status: string): string {
-    switch (status) {
-      case 'Approved': return this.ts.isRtl() ? 'تمت الموافقة' : 'Approved';
-      case 'Rejected': return this.ts.isRtl() ? 'مرفوض' : 'Rejected';
-      default: return this.ts.isRtl() ? 'قيد المراجعة' : 'Pending';
-    }
-  }
 
   getLeaveGradient(status: string): string {
     switch (status) {
-      case 'Approved': return 'linear-gradient(135deg, #059669 0%, #10b981 100%)';
+      case 'Approved': return 'linear-gradient(135deg, #059669 0%, var(--success) 100%)';
       case 'Rejected': return 'linear-gradient(135deg, #dc2626 0%, #f43f5e 100%)';
-      default: return 'linear-gradient(135deg, #d97706 0%, #f59e0b 100%)';
+      default: return 'linear-gradient(135deg, #d97706 0%, var(--warning) 100%)';
     }
   }
 
   approve(id: number) {
     this.leaveSvc.approve(id).subscribe({
       next: () => {
-        this.toast.show(this.ts.isRtl() ? 'تمت الموافقة على طلب الإجازة' : 'Leave request approved', 'success');
+        this.toast.show(this.ts.t().leaves.leaveRequestApproved, 'success');
         this.loadData();
       },
       error: () => {
-        this.toast.show(this.ts.isRtl() ? 'فشل قبول الطلب' : 'Failed to approve request', 'error');
+        this.toast.show(this.ts.t().leaves.failedToApproveRequest, 'error');
       }
     });
   }
 
   reject(id: number) {
-    const note = prompt(this.ts.isRtl() ? 'سبب الرفض (اختياري):' : 'Rejection reason (optional):');
+    const note = prompt(this.ts.t().leaves.rejectionReasonOptional);
     this.leaveSvc.reject(id, note || undefined).subscribe({
       next: () => {
-        this.toast.show(this.ts.isRtl() ? 'تم رفض طلب الإجازة' : 'Leave request rejected', 'warning');
+        this.toast.show(this.ts.t().leaves.leaveRequestRejected, 'warning');
         this.loadData();
       },
       error: () => {
-        this.toast.show(this.ts.isRtl() ? 'فشل رفض الطلب' : 'Failed to reject request', 'error');
+        this.toast.show(this.ts.t().leaves.failedToRejectRequest, 'error');
       }
     });
   }
@@ -584,7 +560,7 @@ export class LeaveListComponent implements OnInit {
     if (this.form.invalid) return;
     const empId = this.authService.getEmployeeId();
     if (!empId) {
-      this.toast.show(this.ts.isRtl() ? 'تعذر تحديد هوية الموظف' : 'Employee ID not found', 'error');
+      this.toast.show(this.ts.t().leaves.employeeIdNotFound, 'error');
       return;
     }
     this.submitting.set(true);
@@ -596,13 +572,13 @@ export class LeaveListComponent implements OnInit {
 
     this.leaveSvc.submit(payload).subscribe({
       next: () => {
-        this.toast.show(this.ts.isRtl() ? 'تم تقديم طلب الإجازة بنجاح' : 'Leave request submitted successfully', 'success');
+        this.toast.show(this.ts.t().leaves.leaveRequestSubmittedSuccessfully, 'success');
         this.submitting.set(false);
         this.closeForm();
         this.loadData();
       },
       error: (err: any) => {
-        this.toast.show(err?.error?.message || (this.ts.isRtl() ? 'فشل تقديم طلب الإجازة' : 'Failed to submit request'), 'error');
+        this.toast.show(err?.error?.message || (this.ts.t().leaves.failedToSubmitRequest), 'error');
         this.submitting.set(false);
       }
     });

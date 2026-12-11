@@ -4,49 +4,65 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { ToastService } from '../services/toast.service';
+import { TranslationService } from '../services/translation.service';
+
+/** Pulls a human-readable message out of an ApiResponse / ProblemDetails body. */
+function extractServerMessage(error: HttpErrorResponse): string | null {
+  const body = error.error;
+  if (!body) return null;
+  if (typeof body === 'string') return body || null;
+
+  if (body.message) {
+    if (Array.isArray(body.errors) && body.errors.length > 0) {
+      return `${body.message}: ${body.errors.join(', ')}`;
+    }
+    return body.message;
+  }
+
+  if (body.errors && typeof body.errors === 'object') {
+    // ASP.NET ValidationProblemDetails
+    const validationErrors = Object.values(body.errors).flat();
+    if (validationErrors.length > 0) return validationErrors.join(' ');
+  }
+
+  return body.title || null;
+}
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const toastService = inject(ToastService);
   const router = inject(Router);
+  const ts = inject(TranslationService);
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      let errorMessage = 'An unexpected error occurred.';
+      // The login page shows its own inline error; a toast on top would repeat it.
+      if (req.url.endsWith('/auth/login')) {
+        return throwError(() => error);
+      }
+
+      const t = ts.t().errors;
 
       if (error.status === 401) {
         authService.logout();
-        toastService.error('Session expired. Please log in again.', 'Unauthorized');
         router.navigate(['/login']);
+        toastService.reportHttpError(t.sessionExpired, t.unauthorizedTitle, t.sessionExpired);
         return throwError(() => error);
       }
 
       if (error.status === 403) {
-        toastService.error('You do not have permission to perform this action.', 'Access Denied');
+        toastService.reportHttpError(t.forbidden, t.forbiddenTitle, t.forbidden);
         return throwError(() => error);
       }
 
-      // Handle ApiResponse error shape or problem details
-      if (error.error) {
-        if (typeof error.error === 'string') {
-          errorMessage = error.error;
-        } else if (error.error.message) {
-          errorMessage = error.error.message;
-          if (Array.isArray(error.error.errors) && error.error.errors.length > 0) {
-            errorMessage += ': ' + error.error.errors.join(', ');
-          }
-        } else if (error.error.errors && typeof error.error.errors === 'object') {
-          // ASP.NET ValidationProblemDetails
-          const validationErrors = Object.values(error.error.errors).flat();
-          if (validationErrors.length > 0) {
-            errorMessage = validationErrors.join(' ');
-          }
-        } else if (error.error.title) {
-          errorMessage = error.error.title;
-        }
+      if (error.status === 0) {
+        toastService.reportHttpError(t.network, t.title, t.network);
+        return throwError(() => error);
       }
 
-      toastService.error(errorMessage, `Error (${error.status || 'Network'})`);
+      const serverMessage = extractServerMessage(error);
+      const fallback = error.status >= 500 ? t.server : t.unexpected;
+      toastService.reportHttpError(serverMessage || fallback, t.title, serverMessage);
       return throwError(() => error);
     })
   );

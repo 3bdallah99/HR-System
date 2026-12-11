@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
-
+// Fonts are loaded from index.html (<link> + preconnect), not @import, so they don't block CSS parsing.
 :root {
   /* Brand / Primary Palette */
   --primary: #4f46e5;
@@ -47,6 +46,7 @@
   --bg-body: #f8fafc;
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
+  --bg-muted: #f1f5f9;
   --border-color: #e2e8f0;
   --border-subtle: #f1f5f9;
 
@@ -69,7 +69,7 @@
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #94a3b8;
-  --font-arabic: 'IBM Plex Sans Arabic', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-arabic: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-latin: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 
   /* Dimensions & Geometry */
@@ -105,6 +105,7 @@
   --bg-body: #0b0f19;
   --bg-surface: #1e293b;
   --bg-surface-elevated: #243247;
+  --bg-muted: #243247;
   --border-color: #334155;
   --border-subtle: #1e293b;
 
@@ -414,7 +415,9 @@ body {
   padding: 0.65rem 0.95rem;
   font-size: 0.895rem;
   color: var(--navy);
-  background: var(--white);
+  /* background-color, not the `background` shorthand: the shorthand erased
+     Bootstrap's dropdown arrow on every <select>. */
+  background-color: var(--white);
   transition: var(--transition);
   display: block;
   width: 100%;
@@ -736,18 +739,38 @@ body {
   background-clip: text;
 }
 
+/* =========================================================
+   THEME-AWARE UTILITIES
+   Use these instead of Bootstrap's bg-white / bg-light / text-dark,
+   which are fixed light-mode colors and don't follow the theme.
+   ========================================================= */
+.bg-surface { background-color: var(--bg-surface) !important; }
+.bg-muted { background-color: var(--bg-muted) !important; }
+.text-strong { color: var(--text-primary) !important; }
+.border-soft { border-color: var(--border-color) !important; }
+
+/* Bootstrap reads its colors from our tokens, so its components
+   (cards, dropdowns, modals, borders) match both themes. data-bs-theme is
+   set next to data-theme by ThemeService. */
+:root[data-theme] {
+  --bs-body-bg: var(--bg-surface);
+  --bs-body-color: var(--text-primary);
+  --bs-emphasis-color: var(--text-primary);
+  --bs-secondary-color: var(--text-secondary);
+  --bs-border-color: var(--border-color);
+  --bs-heading-color: inherit;
+}
+
 /* Bootstrap Dark Mode Overrides */
 [data-theme='dark'] {
   --bs-body-bg: var(--slate-100);
   --bs-body-color: var(--navy);
   
-  .bg-white { background-color: var(--slate-50) !important; }
   .table { color: var(--navy); }
   .table-light { background-color: var(--slate-200) !important; color: var(--navy) !important; }
   .table-light th { background-color: var(--slate-200) !important; color: var(--navy) !important; border-bottom-color: var(--slate-300) !important; }
   .table > :not(caption) > * > * { background-color: transparent !important; color: var(--navy) !important; border-bottom-color: var(--slate-300) !important; }
   
-  .text-dark { color: #f8fafc !important; }
   .text-muted { color: var(--slate-400) !important; }
   .card { background-color: var(--slate-50) !important; }
   .card-footer { background-color: var(--slate-50) !important; border-top-color: var(--slate-300) !important; }
@@ -819,16 +842,6 @@ body {
     background-color: #1e293b !important;
     background: #1e293b !important;
     border-color: #334155 !important;
-    color: #f8fafc !important;
-  }
-
-  // Bootstrap utility overrides
-  .bg-white, .bg-light {
-    background-color: #1e293b !important;
-    color: #f8fafc !important;
-  }
-
-  .text-dark {
     color: #f8fafc !important;
   }
 

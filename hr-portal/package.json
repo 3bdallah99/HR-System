@@ -6,7 +6,11 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,scss}\""
   },
   "dependencies": {
     "@angular/common": "^19.2.0",
@@ -25,6 +29,11 @@
     "@angular-devkit/build-angular": "^19.2.0",
     "@angular/cli": "^19.2.0",
     "@angular/compiler-cli": "^19.2.0",
-    "typescript": "~5.7.2"
+    "@eslint/js": "^9.20.0",
+    "angular-eslint": "^19.2.0",
+    "eslint": "^9.20.0",
+    "prettier": "^3.5.0",
+    "typescript": "~5.7.2",
+    "typescript-eslint": "^8.24.0"
   }
 }
