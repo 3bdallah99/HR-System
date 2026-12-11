@@ -1,4 +1,6 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -12,6 +14,7 @@ import { CurrencyService } from '../../core/services/currency.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { Department, Position, SavePositionDto } from '../../core/models';
 import { serverMessage } from '../../core/http/api-response';
+import { paramStr, writeListState } from '../../core/util/url-state';
 
 import { BlurOnWheelDirective } from '../../shared/directives/blur-on-wheel.directive';
 @Component({
@@ -290,6 +293,9 @@ export class PositionListComponent implements OnInit {
   deptSvc = inject(DepartmentService);
   fb = inject(FormBuilder);
   currency = inject(CurrencyService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   data = signal<Position[]>([]);
   departments = signal<Department[]>([]);
@@ -315,6 +321,10 @@ export class PositionListComponent implements OnInit {
   });
 
   ngOnInit() {
+    // ?q= : filtering is client-side, so restoring it needs no reload.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      this.searchTerm.set(paramStr(params, 'q'));
+    });
     this.loadData();
     this.loadDepartments();
   }
@@ -340,7 +350,9 @@ export class PositionListComponent implements OnInit {
   }
 
   updateSearch(event: Event) {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
+    const term = (event.target as HTMLInputElement).value;
+    this.searchTerm.set(term);
+    writeListState(this.router, this.route, { q: term });
   }
 
   toggleForm() {

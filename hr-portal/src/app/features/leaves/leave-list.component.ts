@@ -1,4 +1,6 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { LeaveService } from '../../core/services/leave.service';
@@ -8,6 +10,7 @@ import { ToastService } from '../../core/services/toast.service';
 
 import { EmployeeLeaveRequest, LeaveRequest, LeaveStatus, LeaveType, PaginatedResult, SubmitLeaveDto } from '../../core/models';
 import { serverMessage } from '../../core/http/api-response';
+import { paramOneOf, paramStr, writeListState } from '../../core/util/url-state';
 import { LeaveFiltersComponent } from './components/leave-filters.component';
 import { LeaveFormComponent, LeaveForm } from './components/leave-form.component';
 import { LeaveCardsComponent } from './components/leave-cards.component';
@@ -37,6 +40,9 @@ export class LeaveListComponent implements OnInit {
   leaveSvc = inject(LeaveService);
   authService = inject(AuthService);
   fb = inject(FormBuilder);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   items = signal<LeaveRow[]>([]);
   loading = signal(false);
@@ -73,6 +79,11 @@ export class LeaveListComponent implements OnInit {
   });
 
   ngOnInit() {
+    // ?q=&status= : filtering is client-side, so restoring them needs no reload.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      this.searchTerm.set(paramStr(params, 'q'));
+      this.statusFilter.set(paramOneOf<LeaveStatus>(params, 'status', ['Pending', 'Approved', 'Rejected']));
+    });
     this.loadData();
   }
 
@@ -98,10 +109,16 @@ export class LeaveListComponent implements OnInit {
 
   onSearch(term: string) {
     this.searchTerm.set(term);
+    this.writeUrl();
   }
 
   onStatusFilter(status: LeaveStatus | '') {
     this.statusFilter.set(status);
+    this.writeUrl();
+  }
+
+  private writeUrl() {
+    writeListState(this.router, this.route, { q: this.searchTerm(), status: this.statusFilter() });
   }
 
   viewLeaveDetails(item: LeaveRow) {

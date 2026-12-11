@@ -1,4 +1,6 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { Department, SaveDepartmentDto } from '../../core/models';
@@ -6,6 +8,7 @@ import { DepartmentService } from '../../core/services/department.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import { paramStr, writeListState } from '../../core/util/url-state';
 import { DepartmentFiltersComponent } from './components/department-filters.component';
 import { DepartmentFormComponent, DepartmentForm } from './components/department-form.component';
 import { DepartmentCardsComponent } from './components/department-cards.component';
@@ -32,6 +35,9 @@ export class DepartmentListComponent implements OnInit {
   confirmDialog = inject(ConfirmDialogService);
   svc = inject(DepartmentService);
   fb = inject(FormBuilder);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   data = signal<Department[]>([]);
   loading = signal(true);
@@ -56,6 +62,10 @@ export class DepartmentListComponent implements OnInit {
   });
 
   ngOnInit() {
+    // ?q= : filtering is client-side, so restoring it needs no reload.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      this.searchTerm.set(paramStr(params, 'q'));
+    });
     this.loadData();
   }
 
@@ -75,6 +85,7 @@ export class DepartmentListComponent implements OnInit {
 
   onSearch(term: string) {
     this.searchTerm.set(term);
+    writeListState(this.router, this.route, { q: term });
   }
 
   viewDepartmentDetails(item: Department) {

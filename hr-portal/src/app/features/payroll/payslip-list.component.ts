@@ -1,8 +1,11 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslationService } from '../../core/services/translation.service';
 import { PayrollService } from '../../core/services/payroll.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { PayrollSlip, PayrollSummaryItem } from '../../core/models';
+import { paramInt, writeListState } from '../../core/util/url-state';
 import { PayslipFiltersComponent } from './components/payslip-filters.component';
 import { PayslipSummaryComponent } from './components/payslip-summary.component';
 import { PayslipTableComponent } from './components/payslip-table.component';
@@ -41,6 +44,9 @@ export class PayslipListComponent implements OnInit {
   ts = inject(TranslationService);
   payrollService = inject(PayrollService);
   authService = inject(AuthService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   t = computed(() => this.ts.t());
   isRtl = computed(() => this.ts.isRtl());
@@ -73,10 +79,29 @@ export class PayslipListComponent implements OnInit {
   });
 
   ngOnInit() {
-    this.loadPayslips();
+    // ?month=&year= : the first emission does the initial load; later ones come from
+    // Back/Forward or a link to this page. Our own writes match the state, so they're skipped.
+    let loaded = false;
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const now = new Date();
+      const m = paramInt(params, 'month');
+      const month = m && m <= 12 ? m : now.getMonth() + 1;
+      const year = paramInt(params, 'year') ?? now.getFullYear();
+      if (loaded && month === this.month() && year === this.year()) return;
+      loaded = true;
+      this.month.set(month);
+      this.year.set(year);
+      this.fetch();
+    });
   }
 
+  /** Search button: remember the period in the URL, then load it. */
   loadPayslips() {
+    writeListState(this.router, this.route, { month: this.month(), year: this.year() });
+    this.fetch();
+  }
+
+  private fetch() {
     this.loading.set(true);
 
     if (this.authService.isHR()) {

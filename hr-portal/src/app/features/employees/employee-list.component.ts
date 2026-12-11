@@ -1,9 +1,11 @@
 import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subject, EMPTY, catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { Observable, Subject, EMPTY, catchError, debounceTime, filter, switchMap } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, Validators } from '@angular/forms';
 import { CreateEmployeeDto, Department, Employee, Position, UpdateEmployeeDto } from '../../core/models';
 import { serverMessage } from '../../core/http/api-response';
+import { paramInt, paramStr, writeListState } from '../../core/util/url-state';
 import { EmployeeService } from '../../core/services/employee.service';
 import { DepartmentService } from '../../core/services/department.service';
 import { PositionService } from '../../core/services/position.service';
@@ -44,6 +46,8 @@ export class EmployeeListComponent implements OnInit {
   posSvc = inject(PositionService);
   fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   // Typing pauses 300 ms before searching; switchMap drops any older request still in flight,
   // so a slow earlier response can never overwrite newer results.
@@ -111,7 +115,8 @@ export class EmployeeListComponent implements OnInit {
 
     this.search$.pipe(
       debounceTime(300),
-      distinctUntilChanged(),
+      // Compare with the current term, not the last typed one: the URL can change it too.
+      filter(term => term !== this.searchTerm()),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(term => {
       this.searchTerm.set(term);
@@ -119,7 +124,21 @@ export class EmployeeListComponent implements OnInit {
       this.loadData();
     });
 
-    this.loadData();
+    // ?q=&dept=&page= : the first emission does the initial load; later ones come from
+    // Back/Forward or a link to this page. Our own writes match the state, so they're skipped.
+    let loaded = false;
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const term = paramStr(params, 'q');
+      const deptId = paramInt(params, 'dept');
+      const page = paramInt(params, 'page') ?? 1;
+      if (loaded && term === this.searchTerm() && deptId === this.selectedDepartmentId() && page === this.page()) return;
+      loaded = true;
+      this.searchTerm.set(term);
+      this.selectedDepartmentId.set(deptId);
+      this.page.set(page);
+      this.reload$.next();
+    });
+
     this.loadDropdowns();
   }
 
@@ -147,7 +166,13 @@ export class EmployeeListComponent implements OnInit {
     this.loadData();
   }
 
+  /** Mirrors the list state into the URL, then (re)loads the current page. */
   loadData() {
+    writeListState(this.router, this.route, {
+      q: this.searchTerm(),
+      dept: this.selectedDepartmentId(),
+      page: this.page() > 1 ? this.page() : null
+    });
     this.reload$.next();
   }
 
