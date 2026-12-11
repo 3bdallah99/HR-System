@@ -2,6 +2,7 @@ using Appllication.Common.Exceptions;
 using Appllication.Common.Interfaces;
 using Infrastructure.Data.Identity;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 using System.Security.Claims;
@@ -87,6 +88,54 @@ namespace Infrastructure.Services
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
                 throw new BadRequestException($"Password change failed: {errors}");
+            }
+        }
+
+        public async Task UpdateUserEmailAsync(int employeeId, string oldEmail, string newEmail)
+        {
+            if (string.Equals(oldEmail, newEmail, StringComparison.Ordinal))
+                return;
+
+            var user = await _userManager.Users.FirstOrDefaultAsync(u => u.EmployeeId == employeeId)
+                       ?? await _userManager.FindByEmailAsync(oldEmail);
+
+            if (user == null)
+                return;
+
+            // The fallback lookup by email can find an account linked to a different employee.
+            // Never rename someone else's login.
+            if (user.EmployeeId != null && user.EmployeeId != employeeId)
+                return;
+
+            if (user.EmployeeId == null)
+            {
+                user.EmployeeId = employeeId;
+            }
+
+            var existingUser = await _userManager.FindByEmailAsync(newEmail);
+            if (existingUser != null && existingUser.Id != user.Id)
+            {
+                throw new ConflictException($"An account with email '{newEmail}' already exists in Identity.");
+            }
+
+            bool syncUserName = string.Equals(user.UserName, user.Email, StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(user.UserName, oldEmail, StringComparison.OrdinalIgnoreCase);
+
+            var setEmailResult = await _userManager.SetEmailAsync(user, newEmail);
+            if (!setEmailResult.Succeeded)
+            {
+                var errors = string.Join(", ", setEmailResult.Errors.Select(e => e.Description));
+                throw new BadRequestException($"Failed to update user email: {errors}");
+            }
+
+            if (syncUserName)
+            {
+                var setUserNameResult = await _userManager.SetUserNameAsync(user, newEmail);
+                if (!setUserNameResult.Succeeded)
+                {
+                    var errors = string.Join(", ", setUserNameResult.Errors.Select(e => e.Description));
+                    throw new BadRequestException($"Failed to update username: {errors}");
+                }
             }
         }
     }

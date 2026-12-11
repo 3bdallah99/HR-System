@@ -68,7 +68,7 @@ namespace Appllication.Features.Employee.Commands.CreateEmployee
                     Phone = request.Phone,
                     Address = request.Address,
                     HireDate = request.HireDate,
-                    IsActive = true,
+                    IsActive = request.IsActive ?? true,
                     PositionId = request.PositionId,
                     DepartmentId = request.DepartmentId,
                     ManagerId = request.ManagerId

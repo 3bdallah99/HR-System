@@ -52,7 +52,19 @@ namespace Infrastructure
                 }
                 catch
                 {
-                    await transaction.RollbackAsync();
+                    try
+                    {
+                        await transaction.RollbackAsync();
+                    }
+                    catch
+                    {
+                        // The connection may already be broken; disposing the transaction rolls it back.
+                    }
+
+                    // The execution strategy may run this delegate again. Drop every entity tracked
+                    // during the failed attempt so the retry reads fresh rows from the database
+                    // instead of reusing half-modified in-memory entities.
+                    _dbContext.ChangeTracker.Clear();
                     throw;
                 }
             });

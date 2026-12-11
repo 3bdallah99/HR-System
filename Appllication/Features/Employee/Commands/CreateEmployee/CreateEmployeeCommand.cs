@@ -11,5 +11,6 @@ namespace Appllication.Features.Employee.Commands.CreateEmployee
         DateTime HireDate,
         int PositionId,
         int DepartmentId,
-        int? ManagerId) : IRequest<ApiResponse<int>>;
+        int? ManagerId,
+        bool? IsActive = null) : IRequest<ApiResponse<int>>;
 }

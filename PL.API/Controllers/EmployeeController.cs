@@ -54,7 +54,7 @@ namespace PL.API.Controllers
         {
             var command = new CreateEmployeeCommand(
                 dto.Name, dto.Email, dto.Phone, dto.Address,
-                dto.HireDate, dto.PositionId, dto.DepartmentId, dto.ManagerId);
+                dto.HireDate, dto.PositionId, dto.DepartmentId, dto.ManagerId, dto.IsActive);
 
             var result = await _sender.Send(command, ct);
             return CreatedAtAction(nameof(GetById), new { id = result.Data }, result);

@@ -13,5 +13,6 @@ namespace Appllication.Features.Employee.Commands.CreateEmployee
         DateTime HireDate,
         int PositionId,
         int DepartmentId,
-        int? ManagerId);
+        int? ManagerId,
+        bool? IsActive = null);
 }

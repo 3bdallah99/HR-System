@@ -23,5 +23,8 @@ namespace Appllication.Features.Employee.Queries.GetAllEmployees
         decimal BaseSalary,
         string DepartmentName,
         string? ManagerName,
-        string? BadgeNumber = null);
+        string? BadgeNumber = null,
+        int PositionId = 0,
+        int DepartmentId = 0,
+        int? ManagerId = null);
 }

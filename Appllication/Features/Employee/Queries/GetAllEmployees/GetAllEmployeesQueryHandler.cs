@@ -49,7 +49,10 @@ namespace Appllication.Features.Employee.Queries.GetAllEmployees
                     e.Position.BaseSalary,
                     e.Department.Name,
                     e.Manager != null ? e.Manager.Name : null,
-                    e.BadgeNumber
+                    e.BadgeNumber,
+                    e.PositionId,
+                    e.DepartmentId,
+                    e.ManagerId
                 ))
                 .ToListAsync(cancellationToken);
 

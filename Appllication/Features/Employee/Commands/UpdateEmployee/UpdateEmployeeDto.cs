@@ -10,8 +10,8 @@ namespace Appllication.Features.Employee.Commands.UpdateEmployee
         string Phone,
         string Address,
         DateTime HireDate,
-        bool IsActive,
+        bool? IsActive,
         int PositionId,
         int DepartmentId,
-        int? ManagerId);
+        int? ManagerId = null);
 }
