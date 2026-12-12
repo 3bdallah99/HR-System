@@ -37,7 +37,7 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
                 empQuery = empQuery.Where(e => e.DepartmentId == request.DepartmentId.Value);
 
             var employees = await empQuery
-                .Select(e => new { e.Id, e.Position.BaseSalary })
+                .Select(e => new { e.Id, e.Position.BaseSalary, e.HireDate })
                 .ToListAsync(cancellationToken);
 
             if (!employees.Any())
@@ -91,7 +91,9 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
                     {
                         DaysPresent = g.Count(ar => ar.Status == AttendanceStatus.Present || ar.Status == AttendanceStatus.Late),
                         TotalLateMinutes = g.Where(ar => ar.Status == AttendanceStatus.Late).Sum(ar => ar.LateMinutes),
-                        AbsentDates = g.Where(ar => ar.Status == AttendanceStatus.Absent).Select(ar => ar.Date.Date).Distinct().ToList()
+                        AbsentDates = g.Where(ar => ar.Status == AttendanceStatus.Absent).Select(ar => ar.Date.Date).Distinct().ToList(),
+                        LeaveDates = g.Where(ar => ar.Status == AttendanceStatus.OnLeave).Select(ar => ar.Date.Date).Distinct().ToList(),
+                        RecordedDates = g.Select(ar => ar.Date.Date).ToHashSet()
                     });
 
             // 4. Approved leave requests overlapping this month
@@ -137,12 +139,21 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
                 int daysPresent = 0;
                 int totalLateMinutes = 0;
                 var absentDates = new List<DateTime>();
+                var sheetLeaveDates = new List<DateTime>();
+                var recordedDates = new HashSet<DateTime>();
                 if (attendanceByEmp.TryGetValue(emp.Id, out var attSummary))
                 {
                     daysPresent = attSummary.DaysPresent;
                     totalLateMinutes = attSummary.TotalLateMinutes;
                     absentDates = attSummary.AbsentDates;
+                    sheetLeaveDates = attSummary.LeaveDates;
+                    recordedDates = attSummary.RecordedDates;
                 }
+
+                // A working day with no record at all is an absence too, counted from the
+                // hire date and never for days that have not happened yet.
+                absentDates.AddRange(UnrecordedWorkingDays(
+                    monthStart, monthEnd, emp.HireDate, DateTime.UtcNow.Date, recordedDates));
 
                 int approvedLeaveDays = 0;
                 bool hasLeaves = approvedLeavesMap.TryGetValue(emp.Id, out var empLeaves);
@@ -155,6 +166,10 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
                         return Math.Max(0, (end - start).Days + 1);
                     });
                 }
+
+                // Leave days recorded in the attendance sheet, unless a leave request already covers them.
+                approvedLeaveDays += sheetLeaveDates.Count(d =>
+                    !(hasLeaves && empLeaves != null && empLeaves.Any(l => d >= l.StartDate.Date && d <= l.EndDate.Date)));
 
                 // DaysAbsent is based on recorded AttendanceStatus.Absent records within the payroll cycle (26th to 25th),
                 // excluding any absent day that falls within an approved leave request (LeaveStatus.Approved).
@@ -277,6 +292,20 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
             return ApiResponse<RunPayrollResultDto>.Ok(
                 new RunPayrollResultDto(processedCount, skippedCount, totalNetPay),
                 $"Payroll run complete. Processed: {processedCount}, Skipped: {skippedCount}");
+        }
+
+        /// <summary>
+        /// Working days (not Friday) in the cycle with no attendance record, from the hire
+        /// date and up to <paramref name="today"/>.
+        /// </summary>
+        public static IEnumerable<DateTime> UnrecordedWorkingDays(
+            DateTime cycleStart, DateTime cycleEnd, DateTime hireDate, DateTime today, ISet<DateTime> recordedDates)
+        {
+            var from = hireDate.Date > cycleStart.Date ? hireDate.Date : cycleStart.Date;
+            var to = today.Date < cycleEnd.Date ? today.Date : cycleEnd.Date;
+            for (var d = from; d <= to; d = d.AddDays(1))
+                if (d.DayOfWeek != DayOfWeek.Friday && !recordedDates.Contains(d))
+                    yield return d;
         }
 
         /// <summary>Days from <paramref name="start"/> to <paramref name="end"/> inclusive, Fridays excluded.</summary>

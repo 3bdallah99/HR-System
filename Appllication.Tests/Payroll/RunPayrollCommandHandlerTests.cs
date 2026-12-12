@@ -47,7 +47,8 @@ namespace Appllication.Tests.Payroll
         {
             // Arrange
             var position = new Position { Id = 1, Title = "Software Engineer", BaseSalary = 10000m };
-            var emp = new Employee { Id = 1, Name = "Ahmed Ali", IsActive = true, PositionId = 1, Position = position };
+            // Hired on 1 Oct: the cycle days before that (26-30 Sep) are not absences.
+            var emp = new Employee { Id = 1, Name = "Ahmed Ali", IsActive = true, PositionId = 1, Position = position, HireDate = new DateTime(2026, 10, 1) };
 
             _mockEmpRepo.Setup(r => r.GetQueryable())
                 .Returns(new List<Employee> { emp }.AsAsyncQueryable());
@@ -94,6 +95,9 @@ namespace Appllication.Tests.Payroll
                 Status = AttendanceStatus.Late,
                 LateMinutes = 30
             });
+            // 23 Oct is a Friday; 24-25 Oct worked. Every working day now has a record or a leave.
+            attendance.Add(new AttendanceRecord { EmployeeId = 1, Date = new DateTime(2026, 10, 24), Status = AttendanceStatus.Present });
+            attendance.Add(new AttendanceRecord { EmployeeId = 1, Date = new DateTime(2026, 10, 25), Status = AttendanceStatus.Present });
 
             _mockAttRepo.Setup(r => r.GetQueryable())
                 .Returns(attendance.AsAsyncQueryable());
@@ -130,7 +134,7 @@ namespace Appllication.Tests.Payroll
             Assert.Equal(1, result.Data.ProcessedCount);
             Assert.Equal(0, result.Data.SkippedCount);
 
-            // 20 present + 2 leave = 22 days worked (0 days absent, 0 late deduction)
+            // 22 present + 2 leave (0 days absent, 0 late deduction)
             // Gross: 10000 + 2000 + 1000 + 500 = 13500
             // Deductions: 500 (Social) + 500 (Tax) = 1000
             // Net: 13500 - 1000 = 12500
@@ -138,7 +142,7 @@ namespace Appllication.Tests.Payroll
 
             _mockPayrollRepo.Verify(r => r.AddAsync(It.Is<Domain.Entities.Payroll>(p =>
                 p.EmployeeId == 1 &&
-                p.DaysPresent == 20 &&
+                p.DaysPresent == 22 &&
                 p.ApprovedLeaveDays == 2 &&
                 p.DaysAbsent == 0 &&
                 p.AbsenceDeduction == 0 &&
@@ -271,6 +275,8 @@ namespace Appllication.Tests.Payroll
                 new AttendanceRecord { EmployeeId = 3, Date = new DateTime(2026, 9, 25), Status = AttendanceStatus.Present }, // In: Cycle End
                 new AttendanceRecord { EmployeeId = 3, Date = new DateTime(2026, 9, 26), Status = AttendanceStatus.Present }, // Out: After cycle
             };
+            // Worked every other working day of the cycle, so none counts as an unrecorded absence.
+            attendance.AddRange(PresentOnWorkingDays(3, new DateTime(2026, 8, 27), new DateTime(2026, 9, 24)));
 
             _mockAttRepo.Setup(r => r.GetQueryable())
                 .Returns(attendance.AsAsyncQueryable());
@@ -293,7 +299,8 @@ namespace Appllication.Tests.Payroll
             Assert.True(result.Success);
             _mockPayrollRepo.Verify(r => r.AddAsync(It.Is<Domain.Entities.Payroll>(p =>
                 p.EmployeeId == 3 &&
-                p.DaysPresent == 2 &&
+                p.DaysPresent == 27 && // 26 Aug + 25 working days + 25 Sep; 25 Aug and 26 Sep left out
+
                 p.DaysAbsent == 0 &&
                 p.AbsenceDeduction == 0m
             ), It.IsAny<CancellationToken>()), Times.Once);
@@ -302,8 +309,8 @@ namespace Appllication.Tests.Payroll
         [Fact]
         public async Task Handle_AbsenceCalculation_DeductsOnlyUnexcusedAbsencesExcludingApprovedLeaves()
         {
-            // Arrange: BasicSalary = 22,000, WorkingDays = 22 -> DailyRate = 1,000
-            var position = new Position { Id = 1, Title = "Specialist", BaseSalary = 22000m };
+            // Arrange: BasicSalary = 26,000, working days = 26 (the cycle minus Fridays) -> DailyRate = 1,000
+            var position = new Position { Id = 1, Title = "Specialist", BaseSalary = 26000m };
             var emp = new Employee { Id = 4, Name = "Absence Test Emp", IsActive = true, PositionId = 1, Position = position };
 
             _mockEmpRepo.Setup(r => r.GetQueryable())
@@ -315,7 +322,7 @@ namespace Appllication.Tests.Payroll
             var salaryStructure = new SalaryStructure
             {
                 EmployeeId = 4,
-                BasicSalary = 22000m
+                BasicSalary = 26000m
             };
 
             _mockSalaryRepo.Setup(r => r.GetQueryable())
@@ -329,6 +336,8 @@ namespace Appllication.Tests.Payroll
                 new AttendanceRecord { EmployeeId = 4, Date = new DateTime(2026, 8, 29), Status = AttendanceStatus.Absent },  // Unexcused: Day 2
                 new AttendanceRecord { EmployeeId = 4, Date = new DateTime(2026, 8, 30), Status = AttendanceStatus.OnLeave }  // Paid leave (e.g. from timesheet): Not counted in DaysAbsent
             };
+            // Worked the rest of the cycle, so no unrecorded day adds to the absences.
+            attendance.AddRange(PresentOnWorkingDays(4, new DateTime(2026, 8, 31), new DateTime(2026, 9, 25)));
 
             _mockAttRepo.Setup(r => r.GetQueryable())
                 .Returns(attendance.AsAsyncQueryable());
@@ -352,7 +361,7 @@ namespace Appllication.Tests.Payroll
                 Year: 2026,
                 EmployeeId: 4,
                 DepartmentId: null,
-                WorkingDaysInMonth: 22
+                WorkingDaysInMonth: null
             );
 
             // Act
@@ -363,15 +372,15 @@ namespace Appllication.Tests.Payroll
             Assert.NotNull(result.Data);
 
             // 2 unexcused absences * 1000 dailyRate = 2000 deduction
-            // NetPay = 22000 - 2000 = 20000
-            Assert.Equal(20000m, result.Data.TotalNetPay);
+            // NetPay = 26000 - 2000 = 24000
+            Assert.Equal(24000m, result.Data.TotalNetPay);
 
             _mockPayrollRepo.Verify(r => r.AddAsync(It.Is<Domain.Entities.Payroll>(p =>
                 p.EmployeeId == 4 &&
                 p.DaysAbsent == 2 &&
-                p.ApprovedLeaveDays == 1 &&
+                p.ApprovedLeaveDays == 2 && // the leave request (28 Aug) + the sheet leave (30 Aug)
                 p.AbsenceDeduction == 2000m &&
-                p.NetPay == 20000m
+                p.NetPay == 24000m
             ), It.IsAny<CancellationToken>()), Times.Once);
         }
 
@@ -449,6 +458,42 @@ namespace Appllication.Tests.Payroll
         public void CountWorkingDays_ExcludesFridays(int y1, int m1, int d1, int y2, int m2, int d2, int expected)
         {
             Assert.Equal(expected, RunPayrollCommandHandler.CountWorkingDays(new DateTime(y1, m1, d1), new DateTime(y2, m2, d2)));
+        }
+    
+        [Fact]
+        public void UnrecordedWorkingDays_SkipsFridaysRecordedDaysAndDaysBeforeHire()
+        {
+            var start = new DateTime(2026, 8, 26);
+            var end = new DateTime(2026, 9, 25);
+            var recorded = new HashSet<DateTime> { new(2026, 9, 1), new(2026, 9, 2) };
+
+            // Hired on 1 Sep, payroll run after the cycle.
+            // 1-25 Sep: 21 working days (Fridays 4, 11, 18, 25 out), 2 of them recorded.
+            var missing = RunPayrollCommandHandler.UnrecordedWorkingDays(
+                start, end, new DateTime(2026, 9, 1), new DateTime(2026, 10, 1), recorded).ToList();
+
+            Assert.Equal(19, missing.Count);
+            Assert.DoesNotContain(new DateTime(2026, 9, 4), missing);  // Friday
+            Assert.DoesNotContain(new DateTime(2026, 9, 1), missing);  // recorded
+            Assert.DoesNotContain(new DateTime(2026, 8, 31), missing); // before hire
+        }
+
+        [Fact]
+        public void UnrecordedWorkingDays_StopsAtToday()
+        {
+            var missing = RunPayrollCommandHandler.UnrecordedWorkingDays(
+                new DateTime(2026, 8, 26), new DateTime(2026, 9, 25), new DateTime(2020, 1, 1),
+                new DateTime(2026, 8, 27), new HashSet<DateTime>()).ToList();
+
+            Assert.Equal(new[] { new DateTime(2026, 8, 26), new DateTime(2026, 8, 27) }, missing);
+        }
+    
+        /// <summary>A Present record for every working day (not Friday) from start to end.</summary>
+        private static IEnumerable<AttendanceRecord> PresentOnWorkingDays(int employeeId, DateTime start, DateTime end)
+        {
+            for (var d = start; d <= end; d = d.AddDays(1))
+                if (d.DayOfWeek != DayOfWeek.Friday)
+                    yield return new AttendanceRecord { EmployeeId = employeeId, Date = d, Status = AttendanceStatus.Present };
         }
     }
 }
