@@ -99,6 +99,20 @@ namespace Infrastructure.Services
             return "User created successfully!";
         }
 
+        public async Task DeleteUserForEmployeeAsync(int employeeId)
+        {
+            var user = await _userManager.Users.FirstOrDefaultAsync(u => u.EmployeeId == employeeId);
+            if (user is null)
+                return;
+
+            var result = await _userManager.DeleteAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new BadRequestException($"Deleting the login account failed: {errors}");
+            }
+        }
+
         public async Task ResetEmployeePasswordAsync(int employeeId, string newPassword)
         {
             var user = await _userManager.Users.FirstOrDefaultAsync(u => u.EmployeeId == employeeId);

@@ -256,8 +256,9 @@ export class EmployeeListComponent implements OnInit {
           this.toast.show(this.ts.t().employees.employeeDeletedSuccessfully, 'success');
           this.loadData();
         },
-        error: () => {
-          this.toast.show(this.ts.t().employees.failedToDeleteEmployee, 'error');
+        error: (err: unknown) => {
+          // e.g. "has payroll records, deactivate instead"
+          this.toast.show(serverMessage(err) || this.ts.t().employees.failedToDeleteEmployee, 'error');
         }
       });
     }
