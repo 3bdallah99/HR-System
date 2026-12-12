@@ -72,11 +72,12 @@ namespace Appllication.Features.Employee.Commands.DeleteEmployee
                     leaveRepo.Update(reviewed);
                 }
 
+                // The login account references the employee (AspNetUsers.EmployeeId), so it
+                // goes first. Same transaction: if the employee delete fails, the account stays.
+                await _identityService.DeleteUserForEmployeeAsync(request.Id);
+
                 repo.Remove(employee);
                 await _unitOfWork.CompleteAsync(cancellationToken);
-
-                // Same transaction: if this fails, the employee is not deleted either.
-                await _identityService.DeleteUserForEmployeeAsync(request.Id);
 
                 return ApiResponse<string>.Ok("Deleted", "Employee deleted successfully");
             });
