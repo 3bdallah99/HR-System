@@ -495,5 +495,37 @@ namespace Appllication.Tests.Payroll
                 if (d.DayOfWeek != DayOfWeek.Friday)
                     yield return new AttendanceRecord { EmployeeId = employeeId, Date = d, Status = AttendanceStatus.Present };
         }
+    
+        [Fact]
+        public async Task Handle_Tardiness_DeductsMinutesOverTheAllowanceAtTheTenHourRate()
+        {
+            // Basic 15,600 over 26 working days of 10 hours -> 1 SAR a minute.
+            var position = new Position { Id = 1, Title = "Nurse", BaseSalary = 15600m };
+            var emp = new Employee { Id = 5, Name = "Late Emp", IsActive = true, PositionId = 1, Position = position, HireDate = new DateTime(2020, 1, 1) };
+            _mockEmpRepo.Setup(r => r.GetQueryable()).Returns(new List<Employee> { emp }.AsAsyncQueryable());
+            _mockPayrollRepo.Setup(r => r.GetQueryable()).Returns(new List<Domain.Entities.Payroll>().AsAsyncQueryable());
+            _mockSalaryRepo.Setup(r => r.GetQueryable()).Returns(new List<SalaryStructure>
+            {
+                new SalaryStructure { EmployeeId = 5, BasicSalary = 15600m }
+            }.AsAsyncQueryable());
+
+            // Works every working day of September's cycle; 388 late minutes on 1 Sep.
+            var attendance = PresentOnWorkingDays(5, new DateTime(2026, 8, 26), new DateTime(2026, 9, 25)).ToList();
+            var late = attendance.First(a => a.Date == new DateTime(2026, 9, 1));
+            late.Status = AttendanceStatus.Late;
+            late.LateMinutes = 388;
+            _mockAttRepo.Setup(r => r.GetQueryable()).Returns(attendance.AsAsyncQueryable());
+            _mockLeaveRepo.Setup(r => r.GetQueryable()).Returns(new List<LeaveRequest>().AsAsyncQueryable());
+
+            await _handler.Handle(new RunPayrollCommand(9, 2026, 5, null), CancellationToken.None);
+
+            // 388 - 60 allowance = 328 minutes x 1 SAR
+            _mockPayrollRepo.Verify(r => r.AddAsync(It.Is<Domain.Entities.Payroll>(p =>
+                p.WorkingDaysInMonth == 26 &&
+                p.TardinessDeductionMinutes == 328 &&
+                p.TardinessDeduction == 328m &&
+                p.DaysAbsent == 0
+            ), It.IsAny<CancellationToken>()), Times.Once);
+        }
     }
 }

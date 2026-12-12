@@ -16,6 +16,9 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
         // Monthly tardiness allowance before deductions kick in (minutes)
         private const int TardinessAllowanceMinutes = 60;
 
+        // Length of the clinic's daily shift (the attendance sheet counts 10 hours a day)
+        public const int ShiftHours = 10;
+
         public RunPayrollCommandHandler(IUnitOfWork unitOfWork)
         {
             _unitOfWork = unitOfWork;
@@ -198,8 +201,8 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
                 // ─── Tardiness deduction ──────────────────────────────
                 int deductibleMinutes = Math.Max(0, totalLateMinutes - TardinessAllowanceMinutes);
 
-                // Per-minute rate = BasicSalary / (WorkingDays × 8 hours × 60 minutes)
-                decimal perMinuteRate      = workingDays > 0 ? structure.BasicSalary / (workingDays * 8 * 60) : 0m;
+                // Per-minute rate = BasicSalary / (WorkingDays × 10-hour shift × 60 minutes)
+                decimal perMinuteRate      = workingDays > 0 ? structure.BasicSalary / (workingDays * ShiftHours * 60) : 0m;
                 decimal tardinessDeduction = Math.Round(perMinuteRate * deductibleMinutes, 2);
 
                 // ─── Fixed deductions ─────────────────────────────────
