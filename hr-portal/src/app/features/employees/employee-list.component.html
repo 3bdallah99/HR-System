@@ -71,6 +71,15 @@
       [employee]="emp"
       (closed)="closeEmployeeDetails()"
       (edit)="edit($event)"
-      (remove)="delete($event)" />
+      (remove)="delete($event)"
+      (resetPassword)="openResetPassword($event)" />
+  }
+
+  @if (resetTarget(); as emp) {
+    <app-employee-reset-password-modal
+      [employee]="emp"
+      [saving]="resettingPassword()"
+      (save)="resetPassword($event)"
+      (closed)="resetTarget.set(null)" />
   }
 </div>

@@ -18,6 +18,8 @@ import { EmployeeFormComponent, EmployeeForm } from './components/employee-form.
 import { EmployeeCardsComponent } from './components/employee-cards.component';
 import { EmployeeTableComponent } from './components/employee-table.component';
 import { EmployeeDetailsModalComponent } from './components/employee-details-modal.component';
+import { EmployeeResetPasswordModalComponent } from './components/employee-reset-password-modal.component';
+import { AuthService } from '../../core/auth/auth.service';
 
 /**
  * Employee directory: owns the list, filters, paging and the add/edit form.
@@ -32,7 +34,8 @@ import { EmployeeDetailsModalComponent } from './components/employee-details-mod
     EmployeeFormComponent,
     EmployeeCardsComponent,
     EmployeeTableComponent,
-    EmployeeDetailsModalComponent
+    EmployeeDetailsModalComponent,
+    EmployeeResetPasswordModalComponent
   ],
   templateUrl: './employee-list.component.html',
   styleUrl: './employee-list.component.scss'
@@ -70,6 +73,9 @@ export class EmployeeListComponent implements OnInit {
   // Modern UI states
   viewMode = signal<'cards' | 'table'>('table');
   selectedEmployee = signal<Employee | null>(null);
+  authService = inject(AuthService);
+  resetTarget = signal<Employee | null>(null);
+  resettingPassword = signal(false);
 
   page = signal(1);
   pageSize = signal(12);
@@ -186,6 +192,27 @@ export class EmployeeListComponent implements OnInit {
 
   closeEmployeeDetails() {
     this.selectedEmployee.set(null);
+  }
+
+  openResetPassword(emp: Employee) {
+    this.resetTarget.set(emp);
+  }
+
+  resetPassword(newPassword: string) {
+    const emp = this.resetTarget();
+    if (!emp) return;
+    this.resettingPassword.set(true);
+    this.authService.resetEmployeePassword(emp.id, newPassword).subscribe({
+      next: () => {
+        this.resettingPassword.set(false);
+        this.resetTarget.set(null);
+        this.toast.show(this.ts.t().employees.passwordResetDone, 'success');
+      },
+      error: (err: unknown) => {
+        this.resettingPassword.set(false);
+        this.toast.show(serverMessage(err) || this.ts.t().employees.passwordResetFailed, 'error');
+      }
+    });
   }
 
   toggleForm() {

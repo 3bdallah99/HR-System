@@ -99,6 +99,38 @@ namespace Infrastructure.Services
             return "User created successfully!";
         }
 
+        public async Task ResetEmployeePasswordAsync(int employeeId, string newPassword)
+        {
+            var user = await _userManager.Users.FirstOrDefaultAsync(u => u.EmployeeId == employeeId);
+
+            if (user is null)
+            {
+                var email = await _dbContext.Employees
+                    .Where(e => e.Id == employeeId)
+                    .Select(e => e.Email)
+                    .FirstOrDefaultAsync();
+                if (email is null)
+                    throw new NotFoundException("Employee", employeeId);
+                if (string.IsNullOrWhiteSpace(email))
+                    throw new BadRequestException("This employee has no email, so no account can be created.");
+
+                await RegisterAsync(email, newPassword, email, employeeId);
+                return;
+            }
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new BadRequestException($"Password reset failed: {errors}");
+            }
+
+            // A reset is often because the employee locked themselves out.
+            await _userManager.SetLockoutEndDateAsync(user, null);
+            await _userManager.ResetAccessFailedCountAsync(user);
+        }
+
         public async Task ChangePasswordAsync(string userId, string currentPassword, string newPassword)
         {
             var user = await _userManager.FindByIdAsync(userId);

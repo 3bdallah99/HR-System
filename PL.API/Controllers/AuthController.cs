@@ -2,6 +2,7 @@ using Appllication.Features.Auth.Commands.ChangePassword;
 using Appllication.Features.Auth.Commands.Login;
 using Microsoft.AspNetCore.RateLimiting;
 using Appllication.Features.Auth.Commands.Register;
+using Appllication.Features.Auth.Commands.ResetEmployeePassword;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -36,6 +37,17 @@ namespace PL.API.Controllers
         {
             var command = new RegisterCommand(dto.Email, dto.Password, dto.UserName, dto.EmployeeId);
             var result = await _sender.Send(command);
+            return Ok(result);
+        }
+
+        // POST /api/auth/reset-password  (HR sets a new password for an employee)
+        [HttpPost("reset-password")]
+        [Authorize(Policy = "AdminOnly")]
+        public async Task<IActionResult> ResetEmployeePassword(
+            [FromBody] ResetEmployeePasswordDto dto, CancellationToken ct)
+        {
+            var command = new ResetEmployeePasswordCommand(dto.EmployeeId, dto.NewPassword);
+            var result = await _sender.Send(command, ct);
             return Ok(result);
         }
 

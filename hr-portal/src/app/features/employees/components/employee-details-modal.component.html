@@ -134,6 +134,9 @@
         <button class="btn btn-outline-danger rounded-pill px-4" (click)="remove.emit(emp.id); closed.emit()">
           <i class="fas fa-trash me-1"></i> {{ ts.t().common.delete }}
         </button>
+        <button class="btn btn-outline-secondary rounded-pill px-4" (click)="resetPassword.emit(emp); closed.emit()">
+          <i class="fas fa-key me-1"></i> {{ ts.t().employees.resetPassword }}
+        </button>
         <button class="btn btn-primary btn-premium rounded-pill px-4" (click)="edit.emit(emp); closed.emit()">
           <i class="fas fa-pen me-1"></i> {{ ts.t().employees.editProfile }}
         </button>

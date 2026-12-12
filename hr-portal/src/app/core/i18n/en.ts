@@ -166,6 +166,13 @@ export const en = {
     d: 'd'
   },
   employees: {
+    resetPassword: 'Reset Password',
+    generatePassword: 'Generate',
+    showPassword: 'Show password',
+    passwordRules: 'At least 8 characters, including a number.',
+    resetPasswordNote: 'Give the new password to the employee. It also unlocks the account, and creates it if the employee has none.',
+    passwordResetDone: 'Password reset. Give the new password to the employee.',
+    passwordResetFailed: 'Failed to reset the password',
     firstName: 'First Name',
     lastName: 'Last Name',
     email: 'Email',

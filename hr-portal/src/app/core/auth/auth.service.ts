@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
-import { ApiResponse, ChangePasswordDto, LoginDto } from '../models';
+import { ApiResponse, ChangePasswordDto, LoginDto, ResetEmployeePasswordDto } from '../models';
 import { unwrap } from '../http/api-response';
 
 import { environment } from '../../../environments/environment';
@@ -46,6 +46,14 @@ export class AuthService {
     const body: ChangePasswordDto = { currentPassword, newPassword };
     return this.http
       .post<ApiResponse<string>>(`${environment.apiUrl}/auth/change-password`, body)
+      .pipe(unwrap());
+  }
+
+  /** HR sets a new password for an employee (creates the account if it is missing). */
+  resetEmployeePassword(employeeId: number, newPassword: string): Observable<string> {
+    const body: ResetEmployeePasswordDto = { employeeId, newPassword };
+    return this.http
+      .post<ApiResponse<string>>(`${environment.apiUrl}/auth/reset-password`, body)
       .pipe(unwrap());
   }
 

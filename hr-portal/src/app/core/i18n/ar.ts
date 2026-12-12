@@ -166,6 +166,13 @@ export const ar = {
     d: 'يوم'
   },
   employees: {
+    resetPassword: 'إعادة تعيين كلمة المرور',
+    generatePassword: 'توليد',
+    showPassword: 'إظهار كلمة المرور',
+    passwordRules: '8 أحرف على الأقل، منها رقم واحد.',
+    resetPasswordNote: 'أعطِ كلمة المرور الجديدة للموظف. كما يفك ذلك قفل الحساب، وينشئ الحساب إن لم يكن موجوداً.',
+    passwordResetDone: 'تمت إعادة تعيين كلمة المرور. أعطِها للموظف.',
+    passwordResetFailed: 'تعذرت إعادة تعيين كلمة المرور',
     firstName: 'الاسم الأول',
     lastName: 'اسم العائلة',
     email: 'البريد الإلكتروني',

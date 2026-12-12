@@ -24,6 +24,7 @@ export class EmployeeDetailsModalComponent {
   closed = output<void>();
   edit = output<Employee>();
   remove = output<number>();
+  resetPassword = output<Employee>();
 
   readonly avatarGradient = avatarGradient;
   readonly initialsOf = initialsOf;
