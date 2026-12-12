@@ -117,6 +117,7 @@ namespace Appllication.Tests.Attendance
         [InlineData(4, AttendanceStatus.OnLeave, "إجازة مرضية")]
         [InlineData(5, AttendanceStatus.OnLeave, "إجازة عمرة")]
         [InlineData(1, AttendanceStatus.Absent, "غياب (Absent)")]
+        [InlineData(6, AttendanceStatus.Weekend, "عطلة أسبوعية (الجمعة)")]
         public void CalculateAttendance_LeaveAndAbsenceCodes_ReturnsCorrectStatusAndNote(
             int statusCode, AttendanceStatus expectedStatus, string expectedNote)
         {

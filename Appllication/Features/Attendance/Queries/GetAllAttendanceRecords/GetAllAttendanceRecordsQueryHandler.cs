@@ -45,7 +45,7 @@ namespace Appllication.Features.Attendance.Queries.GetAllAttendanceRecords
             // Calculate aggregate statistics across the entire filtered dataset
             var classifiedQuery = baseQuery.Select(ar => new
             {
-                IsWeekend = ar.Note != null && (
+                IsWeekend = ar.Status == AttendanceStatus.Weekend || ar.Note != null && (
                     ar.Note.Contains("عطلة") ||
                     ar.Note.Contains("جمعة") ||
                     ar.Note.Contains("سبت") ||
@@ -80,7 +80,7 @@ namespace Appllication.Features.Attendance.Queries.GetAllAttendanceRecords
                 if (st == "present" || st == "0")
                 {
                     itemQuery = itemQuery.Where(ar =>
-                        !(ar.Note != null && (ar.Note.Contains("عطلة") || ar.Note.Contains("جمعة") || ar.Note.Contains("سبت") || ar.Note.ToLower().Contains("weekend") || ar.Note.ToLower().Contains("friday") || ar.Note.ToLower().Contains("saturday")))
+                        !(ar.Status == AttendanceStatus.Weekend || ar.Note != null && (ar.Note.Contains("عطلة") || ar.Note.Contains("جمعة") || ar.Note.Contains("سبت") || ar.Note.ToLower().Contains("weekend") || ar.Note.ToLower().Contains("friday") || ar.Note.ToLower().Contains("saturday")))
                         && !(ar.Status == AttendanceStatus.OnLeave || (ar.Note != null && (ar.Note.Contains("إجازة") || ar.Note.Contains("أجازة") || ar.Note.Contains("اجازة") || ar.Note.ToLower().Contains("leave"))))
                         && !(ar.Status == AttendanceStatus.Late || ar.LateMinutes > 0)
                         && (ar.Status == AttendanceStatus.Present || ar.ClockIn != null));
@@ -88,14 +88,14 @@ namespace Appllication.Features.Attendance.Queries.GetAllAttendanceRecords
                 else if (st == "late" || st == "2")
                 {
                     itemQuery = itemQuery.Where(ar =>
-                        !(ar.Note != null && (ar.Note.Contains("عطلة") || ar.Note.Contains("جمعة") || ar.Note.Contains("سبت") || ar.Note.ToLower().Contains("weekend") || ar.Note.ToLower().Contains("friday") || ar.Note.ToLower().Contains("saturday")))
+                        !(ar.Status == AttendanceStatus.Weekend || ar.Note != null && (ar.Note.Contains("عطلة") || ar.Note.Contains("جمعة") || ar.Note.Contains("سبت") || ar.Note.ToLower().Contains("weekend") || ar.Note.ToLower().Contains("friday") || ar.Note.ToLower().Contains("saturday")))
                         && !(ar.Status == AttendanceStatus.OnLeave || (ar.Note != null && (ar.Note.Contains("إجازة") || ar.Note.Contains("أجازة") || ar.Note.Contains("اجازة") || ar.Note.ToLower().Contains("leave"))))
                         && (ar.Status == AttendanceStatus.Late || ar.LateMinutes > 0));
                 }
                 else if (st == "absent" || st == "1")
                 {
                     itemQuery = itemQuery.Where(ar =>
-                        !(ar.Note != null && (ar.Note.Contains("عطلة") || ar.Note.Contains("جمعة") || ar.Note.Contains("سبت") || ar.Note.ToLower().Contains("weekend") || ar.Note.ToLower().Contains("friday") || ar.Note.ToLower().Contains("saturday")))
+                        !(ar.Status == AttendanceStatus.Weekend || ar.Note != null && (ar.Note.Contains("عطلة") || ar.Note.Contains("جمعة") || ar.Note.Contains("سبت") || ar.Note.ToLower().Contains("weekend") || ar.Note.ToLower().Contains("friday") || ar.Note.ToLower().Contains("saturday")))
                         && !(ar.Status == AttendanceStatus.OnLeave || (ar.Note != null && (ar.Note.Contains("إجازة") || ar.Note.Contains("أجازة") || ar.Note.Contains("اجازة") || ar.Note.ToLower().Contains("leave"))))
                         && !(ar.Status == AttendanceStatus.Late || ar.LateMinutes > 0)
                         && !(ar.Status == AttendanceStatus.Present || ar.ClockIn != null));
@@ -103,7 +103,7 @@ namespace Appllication.Features.Attendance.Queries.GetAllAttendanceRecords
                 else if (st == "onleave" || st == "4")
                 {
                     itemQuery = itemQuery.Where(ar =>
-                        !(ar.Note != null && (ar.Note.Contains("عطلة") || ar.Note.Contains("جمعة") || ar.Note.Contains("سبت") || ar.Note.ToLower().Contains("weekend") || ar.Note.ToLower().Contains("friday") || ar.Note.ToLower().Contains("saturday")))
+                        !(ar.Status == AttendanceStatus.Weekend || ar.Note != null && (ar.Note.Contains("عطلة") || ar.Note.Contains("جمعة") || ar.Note.Contains("سبت") || ar.Note.ToLower().Contains("weekend") || ar.Note.ToLower().Contains("friday") || ar.Note.ToLower().Contains("saturday")))
                         && (ar.Status == AttendanceStatus.OnLeave || (ar.Note != null && (ar.Note.Contains("إجازة") || ar.Note.Contains("أجازة") || ar.Note.Contains("اجازة") || ar.Note.ToLower().Contains("leave")))));
                 }
             }

@@ -303,10 +303,11 @@ namespace Appllication.Features.Attendance.Commands.UploadClinicTimesheet
             // Official shift start time: 09:00 AM
             DateTime officialStart = date.Date.AddHours(9);
 
-            // Code 6: Friday (عطلة أسبوعية)
+            // Code 6: Friday (عطلة أسبوعية). A day off, not a present day: an employee who
+            // actually works a Friday has hours on it and no code, so counts as present below.
             if (daily.StatusCode == 6)
             {
-                return (AttendanceStatus.Present, null, null, 0, "عطلة أسبوعية (الجمعة)");
+                return (AttendanceStatus.Weekend, null, null, 0, "عطلة أسبوعية (الجمعة)");
             }
 
             // Code 3: Leave (أجازة)

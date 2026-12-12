@@ -12,6 +12,8 @@ namespace Domain.Enums
 		Absent,
 		Late,
 		HalfDay,
-		OnLeave
+		OnLeave,
+		/// <summary>Weekly day off (Friday): neither a present nor an absent day.</summary>
+		Weekend
 	}
 }

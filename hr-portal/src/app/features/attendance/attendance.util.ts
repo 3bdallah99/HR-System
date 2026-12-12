@@ -14,7 +14,7 @@ export function resolveItemStatus(item: StatusSource): ResolvedStatus {
   const note = (item.note || '').toLowerCase();
   const s = item.status.toLowerCase();
 
-  if (note.includes('عطلة') || note.includes('weekend') || note.includes('جمعة') || note.includes('friday') || note.includes('سبت') || note.includes('saturday')) {
+  if (s === 'weekend' || note.includes('عطلة') || note.includes('weekend') || note.includes('جمعة') || note.includes('friday') || note.includes('سبت') || note.includes('saturday')) {
     return 'weekend';
   }
   if (s.includes('leave') || note.includes('إجازة') || note.includes('أجازة') || note.includes('اجازة') || note.includes('leave')) {

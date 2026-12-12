@@ -5,10 +5,11 @@
 import { IsoDate, IsoDateTime, PaginatedResult } from './api';
 
 /** Domain.Enums.AttendanceStatus as it appears in responses (`.ToString()`). */
-export type AttendanceStatus = 'Present' | 'Absent' | 'Late' | 'HalfDay' | 'OnLeave';
+/** `Weekend` is the weekly day off (Friday), neither present nor absent. */
+export type AttendanceStatus = 'Present' | 'Absent' | 'Late' | 'HalfDay' | 'OnLeave' | 'Weekend';
 
 /** Domain.Enums.AttendanceStatus as it must be sent in request bodies (numeric). */
-export const AttendanceStatusCode = { Present: 0, Absent: 1, Late: 2, HalfDay: 3, OnLeave: 4 } as const;
+export const AttendanceStatusCode = { Present: 0, Absent: 1, Late: 2, HalfDay: 3, OnLeave: 4, Weekend: 5 } as const;
 export type AttendanceStatusCode = (typeof AttendanceStatusCode)[AttendanceStatus];
 
 /** GetAllAttendanceRecordsDto (GET /attendance). */

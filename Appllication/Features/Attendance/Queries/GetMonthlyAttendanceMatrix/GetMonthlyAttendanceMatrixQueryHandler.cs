@@ -45,7 +45,7 @@ namespace Appllication.Features.Attendance.Queries.GetMonthlyAttendanceMatrix
             var daysList = new List<MatrixDayDto>();
             for (var dt = monthStart; dt <= monthEnd; dt = dt.AddDays(1))
             {
-                var isWeekend = dt.DayOfWeek == DayOfWeek.Friday || dt.DayOfWeek == DayOfWeek.Saturday;
+                var isWeekend = dt.DayOfWeek == DayOfWeek.Friday; // Friday only: the clinic works Saturdays
                 daysList.Add(new MatrixDayDto
                 {
                     Date = DateOnly.FromDateTime(dt),
@@ -125,7 +125,8 @@ namespace Appllication.Features.Attendance.Queries.GetMonthlyAttendanceMatrix
                 {
                     var dateKey = dt.ToString("yyyy-MM-dd");
                     var dateOnly = DateOnly.FromDateTime(dt);
-                    var isWeekend = dt.DayOfWeek == DayOfWeek.Friday || dt.DayOfWeek == DayOfWeek.Saturday;
+                    // The clinic works Saturday to Thursday; Friday is the weekly day off.
+                    var isWeekend = dt.DayOfWeek == DayOfWeek.Friday;
 
                     if (attMap.TryGetValue((emp.Id, dt.Date), out var att))
                     {
@@ -155,6 +156,10 @@ namespace Appllication.Features.Attendance.Queries.GetMonthlyAttendanceMatrix
                         {
                             row.TotalLeaves++;
                             totalAllLeaves++;
+                        }
+                        else if (att.Status == AttendanceStatus.Weekend)
+                        {
+                            row.TotalWeekends++;
                         }
 
                         row.Days[dateKey] = new DayAttendanceStatusDto
