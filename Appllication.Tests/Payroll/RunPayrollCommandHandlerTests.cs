@@ -442,5 +442,13 @@ namespace Appllication.Tests.Payroll
                 p.NetPay == 0m // Zero, never negative
             ), It.IsAny<CancellationToken>()), Times.Once);
         }
+    
+        [Theory]
+        [InlineData(2026, 8, 26, 2026, 9, 25, 26)]   // the September 2026 clinic sheet: 31 days, 5 Fridays
+        [InlineData(2026, 11, 26, 2026, 12, 25, 25)] // 30 days, 5 Fridays
+        public void CountWorkingDays_ExcludesFridays(int y1, int m1, int d1, int y2, int m2, int d2, int expected)
+        {
+            Assert.Equal(expected, RunPayrollCommandHandler.CountWorkingDays(new DateTime(y1, m1, d1), new DateTime(y2, m2, d2)));
+        }
     }
 }

@@ -13,7 +13,8 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
                 .InclusiveBetween(2000, 2100).WithMessage("Year must be between 2000 and 2100.");
 
             RuleFor(x => x.WorkingDaysInMonth)
-                .InclusiveBetween(1, 31).WithMessage("Working days must be between 1 and 31.");
+                .InclusiveBetween(1, 31).WithMessage("Working days must be between 1 and 31.")
+                .When(x => x.WorkingDaysInMonth.HasValue);
 
             RuleFor(x => x.EmployeeId)
                 .GreaterThan(0).WithMessage("Employee ID must be a positive number.")

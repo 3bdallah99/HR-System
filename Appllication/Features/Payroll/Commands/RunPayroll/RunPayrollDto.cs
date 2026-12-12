@@ -9,5 +9,5 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
         int Year,
         int? EmployeeId = null,
         int? DepartmentId = null,
-        int WorkingDaysInMonth = 22);
+        int? WorkingDaysInMonth = null); // null: worked out from the cycle (days minus Fridays)
 }

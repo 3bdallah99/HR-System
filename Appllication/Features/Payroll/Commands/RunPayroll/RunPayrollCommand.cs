@@ -8,7 +8,7 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
         int Year,
         int? EmployeeId,
         int? DepartmentId,
-        int WorkingDaysInMonth)
+        int? WorkingDaysInMonth = null)
         : IRequest<ApiResponse<RunPayrollResultDto>>;
 
     public record RunPayrollResultDto(

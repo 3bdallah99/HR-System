@@ -47,6 +47,10 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
             var monthEnd   = new DateTime(request.Year, request.Month, 25);
             var monthStart = monthEnd.AddMonths(-1).AddDays(1);
 
+            // Working days in this cycle: every day except the weekly day off (Friday),
+            // unless HR gave a number. September 2026 (26 Aug - 25 Sep) has 26.
+            int workingDays = request.WorkingDaysInMonth ?? CountWorkingDays(monthStart, monthEnd);
+
             var payrollRepo   = _unitOfWork.GetRepository<Domain.Entities.Payroll>();
             var salaryRepo    = _unitOfWork.GetRepository<SalaryStructure>();
             var attRepo       = _unitOfWork.GetRepository<Domain.Entities.AttendanceRecord>();
@@ -170,17 +174,17 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
 
                 // ─── Absence deduction ────────────────────────────────
                 // An employee cannot miss more working days than the working days scheduled in this cycle
-                int maxPossibleAbsentDays = Math.Max(0, request.WorkingDaysInMonth - daysPresent);
+                int maxPossibleAbsentDays = Math.Max(0, workingDays - daysPresent);
                 int effectiveAbsentDays   = Math.Min(daysAbsent, maxPossibleAbsentDays);
 
-                decimal dailyRate        = request.WorkingDaysInMonth > 0 ? structure.BasicSalary / request.WorkingDaysInMonth : 0m;
+                decimal dailyRate        = workingDays > 0 ? structure.BasicSalary / workingDays : 0m;
                 decimal absenceDeduction = Math.Min(Math.Round(dailyRate * effectiveAbsentDays, 2), structure.BasicSalary);
 
                 // ─── Tardiness deduction ──────────────────────────────
                 int deductibleMinutes = Math.Max(0, totalLateMinutes - TardinessAllowanceMinutes);
 
                 // Per-minute rate = BasicSalary / (WorkingDays × 8 hours × 60 minutes)
-                decimal perMinuteRate      = request.WorkingDaysInMonth > 0 ? structure.BasicSalary / (request.WorkingDaysInMonth * 8 * 60) : 0m;
+                decimal perMinuteRate      = workingDays > 0 ? structure.BasicSalary / (workingDays * 8 * 60) : 0m;
                 decimal tardinessDeduction = Math.Round(perMinuteRate * deductibleMinutes, 2);
 
                 // ─── Fixed deductions ─────────────────────────────────
@@ -216,7 +220,7 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
 
                     existingPayroll.NetPay                   = netPay;
 
-                    existingPayroll.WorkingDaysInMonth       = request.WorkingDaysInMonth;
+                    existingPayroll.WorkingDaysInMonth       = workingDays;
                     existingPayroll.DaysPresent              = daysPresent;
                     existingPayroll.DaysAbsent               = effectiveAbsentDays;
                     existingPayroll.ApprovedLeaveDays        = approvedLeaveDays;
@@ -254,7 +258,7 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
                         NetPay                    = netPay,
 
                         // Audit
-                        WorkingDaysInMonth        = request.WorkingDaysInMonth,
+                        WorkingDaysInMonth        = workingDays,
                         DaysPresent               = daysPresent,
                         DaysAbsent                = effectiveAbsentDays,
                         ApprovedLeaveDays         = approvedLeaveDays,
@@ -273,6 +277,15 @@ namespace Appllication.Features.Payroll.Commands.RunPayroll
             return ApiResponse<RunPayrollResultDto>.Ok(
                 new RunPayrollResultDto(processedCount, skippedCount, totalNetPay),
                 $"Payroll run complete. Processed: {processedCount}, Skipped: {skippedCount}");
+        }
+
+        /// <summary>Days from <paramref name="start"/> to <paramref name="end"/> inclusive, Fridays excluded.</summary>
+        public static int CountWorkingDays(DateTime start, DateTime end)
+        {
+            int days = 0;
+            for (var d = start.Date; d <= end.Date; d = d.AddDays(1))
+                if (d.DayOfWeek != DayOfWeek.Friday) days++;
+            return days;
         }
     }
 }
