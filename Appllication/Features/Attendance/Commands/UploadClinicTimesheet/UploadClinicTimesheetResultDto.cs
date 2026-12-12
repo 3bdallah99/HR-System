@@ -11,6 +11,8 @@ namespace Appllication.Features.Attendance.Commands.UploadClinicTimesheet
         public int UserAccountsCreated { get; set; }
         public int AttendanceRecordsCreated { get; set; }
         public int AttendanceRecordsUpdated { get; set; }
+        /// <summary>Net leave days taken from annual and sick balances by this upload.</summary>
+        public int LeaveDaysDeducted { get; set; }
         public string DepartmentName { get; set; } = string.Empty;
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }

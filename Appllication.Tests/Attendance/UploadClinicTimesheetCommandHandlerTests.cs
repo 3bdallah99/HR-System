@@ -140,5 +140,38 @@ namespace Appllication.Tests.Attendance
             Assert.Equal(expectedStatus, tuple.Status);
             Assert.Equal(expectedNote, tuple.Note);
         }
+    
+        [Theory]
+        [InlineData(AttendanceStatus.OnLeave, "أجازة اعتيادية", LeaveType.Vacation)]
+        [InlineData(AttendanceStatus.OnLeave, "إجازة مرضية", LeaveType.Sick)]
+        [InlineData(AttendanceStatus.OnLeave, "إجازة عمرة", null)]   // Umrah is not deducted
+        [InlineData(AttendanceStatus.Present, null, null)]
+        public void LeaveTypeOf_MapsSheetLeavesToBalances(AttendanceStatus status, string? note, LeaveType? expected)
+        {
+            Assert.Equal(expected, UploadClinicTimesheetCommandHandler.LeaveTypeOf(status, note));
+        }
+
+        [Fact]
+        public void TrackLeaveDelta_CountsNewLeaveAndIgnoresUnchangedDays()
+        {
+            var deltas = new Dictionary<(int EmployeeId, int Year, LeaveType Type), int>();
+            var day = new DateTime(2026, 9, 1);
+
+            // First upload: two annual-leave days and one sick day.
+            UploadClinicTimesheetCommandHandler.TrackLeaveDelta(deltas, 1, day, null, null, AttendanceStatus.OnLeave, "أجازة اعتيادية");
+            UploadClinicTimesheetCommandHandler.TrackLeaveDelta(deltas, 1, day.AddDays(1), null, null, AttendanceStatus.OnLeave, "أجازة اعتيادية");
+            UploadClinicTimesheetCommandHandler.TrackLeaveDelta(deltas, 1, day.AddDays(2), null, null, AttendanceStatus.OnLeave, "إجازة مرضية");
+            Assert.Equal(2, deltas[(1, 2026, LeaveType.Vacation)]);
+            Assert.Equal(1, deltas[(1, 2026, LeaveType.Sick)]);
+
+            // Re-upload of the same day: no change.
+            deltas.Clear();
+            UploadClinicTimesheetCommandHandler.TrackLeaveDelta(deltas, 1, day, AttendanceStatus.OnLeave, "أجازة اعتيادية", AttendanceStatus.OnLeave, "أجازة اعتيادية");
+            Assert.Empty(deltas);
+
+            // A corrected sheet turns a leave day into a worked day: the day goes back.
+            UploadClinicTimesheetCommandHandler.TrackLeaveDelta(deltas, 1, day, AttendanceStatus.OnLeave, "أجازة اعتيادية", AttendanceStatus.Present, null);
+            Assert.Equal(-1, deltas[(1, 2026, LeaveType.Vacation)]);
+        }
     }
 }

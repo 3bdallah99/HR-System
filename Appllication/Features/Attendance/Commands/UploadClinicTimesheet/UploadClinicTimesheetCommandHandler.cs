@@ -249,6 +249,10 @@ namespace Appllication.Features.Attendance.Commands.UploadClinicTimesheet
                     existingAttMap[$"{ar.EmployeeId}_{ar.Date:yyyyMMdd}"] = ar;
                 }
 
+                // Leave days taken from the balances: +1 for each day that becomes annual/sick
+                // leave, -1 for a day that stops being one (so re-uploading a sheet is safe).
+                var leaveDeltas = new Dictionary<(int EmployeeId, int Year, LeaveType Type), int>();
+
                 foreach (var (empRow, employee) in resolvedEmployees)
                 {
                     foreach (var daily in empRow.DailyRecords)
@@ -259,7 +263,11 @@ namespace Appllication.Features.Attendance.Commands.UploadClinicTimesheet
                         // Calculate Attendance Details
                         var (status, clockIn, clockOut, lateMinutes, note) = CalculateAttendance(daily, recordDate);
 
-                        if (existingAttMap.TryGetValue(key, out var existingRecord))
+                        existingAttMap.TryGetValue(key, out var previous);
+                        TrackLeaveDelta(leaveDeltas, employee.Id, recordDate,
+                            previous?.Status, previous?.Note, status, note);
+
+                        if (previous is { } existingRecord)
                         {
                             existingRecord.Status = status;
                             existingRecord.ClockIn = clockIn;
@@ -290,12 +298,66 @@ namespace Appllication.Features.Attendance.Commands.UploadClinicTimesheet
                     }
                 }
 
+                // Apply the leave days to the balances. An employee with no balance for that
+                // year gets one with 0 days, so the overdraft shows as a negative remainder.
+                if (leaveDeltas.Count > 0)
+                {
+                    var balanceRepo = _unitOfWork.GetRepository<LeaveBalance>();
+                    var leaveEmpIds = leaveDeltas.Keys.Select(k => k.EmployeeId).Distinct().ToList();
+                    var balances = (await balanceRepo.FindAsync(b => leaveEmpIds.Contains(b.EmployeeId), cancellationToken))
+                        .ToDictionary(b => (b.EmployeeId, b.Year, b.LeaveType));
+
+                    foreach (var ((empId, year, type), delta) in leaveDeltas)
+                    {
+                        if (delta == 0) continue;
+                        if (balances.TryGetValue((empId, year, type), out var balance))
+                        {
+                            balance.UsedDays = Math.Max(0, balance.UsedDays + delta);
+                            balanceRepo.Update(balance);
+                        }
+                        else if (delta > 0)
+                        {
+                            balance = new LeaveBalance { EmployeeId = empId, Year = year, LeaveType = type, TotalDays = 0, UsedDays = delta };
+                            await balanceRepo.AddAsync(balance, cancellationToken);
+                            balances[(empId, year, type)] = balance;
+                        }
+                        result.LeaveDaysDeducted += delta;
+                    }
+                }
+
                 await _unitOfWork.CompleteAsync(cancellationToken);
 
-                result.Message = $"تمت معالجة تايم شيت '{parsed.DepartmentName}' بنجاح: تم تأسيس {result.EmployeesCreated} موظف جديد، وإنشاء {result.UserAccountsCreated} حساب مستخدم للدخول، ومطابقة {result.EmployeesMatched} موظف، مع إنشاء {result.AttendanceRecordsCreated} سجل حضور وتحديث {result.AttendanceRecordsUpdated} سجل.";
+                result.Message = $"تمت معالجة تايم شيت '{parsed.DepartmentName}' بنجاح: تم تأسيس {result.EmployeesCreated} موظف جديد، وإنشاء {result.UserAccountsCreated} حساب مستخدم للدخول، ومطابقة {result.EmployeesMatched} موظف، مع إنشاء {result.AttendanceRecordsCreated} سجل حضور وتحديث {result.AttendanceRecordsUpdated} سجل، وخصم {result.LeaveDaysDeducted} يوم إجازة من الأرصدة.";
                 return ApiResponse<UploadClinicTimesheetResultDto>.Ok(result, result.Message);
             });
         }
+
+        /// <summary>
+        /// The leave balance a sheet day draws on: annual leave (code 3) and sick leave
+        /// (code 4). Umrah (code 5) and every other status draw on none.
+        /// </summary>
+        public static LeaveType? LeaveTypeOf(AttendanceStatus? status, string? note)
+        {
+            if (status != AttendanceStatus.OnLeave || note is null) return null;
+            if (note == SickLeaveNote) return LeaveType.Sick;
+            if (note == AnnualLeaveNote) return LeaveType.Vacation;
+            return null;
+        }
+
+        /// <summary>Records the balance change of one day going from its previous to its new status.</summary>
+        public static void TrackLeaveDelta(
+            Dictionary<(int EmployeeId, int Year, LeaveType Type), int> deltas, int employeeId, DateTime date,
+            AttendanceStatus? oldStatus, string? oldNote, AttendanceStatus newStatus, string? newNote)
+        {
+            var oldType = LeaveTypeOf(oldStatus, oldNote);
+            var newType = LeaveTypeOf(newStatus, newNote);
+            if (oldType == newType) return;
+            if (oldType is { } o) deltas[(employeeId, date.Year, o)] = deltas.GetValueOrDefault((employeeId, date.Year, o)) - 1;
+            if (newType is { } n) deltas[(employeeId, date.Year, n)] = deltas.GetValueOrDefault((employeeId, date.Year, n)) + 1;
+        }
+
+        private const string AnnualLeaveNote = "أجازة اعتيادية";
+        private const string SickLeaveNote = "إجازة مرضية";
 
         private static (AttendanceStatus Status, DateTime? ClockIn, DateTime? ClockOut, int LateMinutes, string? Note)
             CalculateAttendance(ParsedClinicDailyRecord daily, DateTime date)
@@ -313,13 +375,13 @@ namespace Appllication.Features.Attendance.Commands.UploadClinicTimesheet
             // Code 3: Leave (أجازة)
             if (daily.StatusCode == 3)
             {
-                return (AttendanceStatus.OnLeave, null, null, 0, "أجازة اعتيادية");
+                return (AttendanceStatus.OnLeave, null, null, 0, AnnualLeaveNote);
             }
 
             // Code 4: Sick Leave (مرضى)
             if (daily.StatusCode == 4)
             {
-                return (AttendanceStatus.OnLeave, null, null, 0, "إجازة مرضية");
+                return (AttendanceStatus.OnLeave, null, null, 0, SickLeaveNote);
             }
 
             // Code 5: Umrah (عمرة)
