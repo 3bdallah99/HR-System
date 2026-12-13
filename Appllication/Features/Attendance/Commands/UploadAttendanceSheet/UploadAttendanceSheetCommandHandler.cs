@@ -213,9 +213,17 @@ namespace Appllication.Features.Attendance.Commands.UploadAttendanceSheet
                 if (explicitStatus.HasValue)
                 {
                     status = explicitStatus.Value;
-                    if (status == AttendanceStatus.Late && resolvedClockIn.HasValue && resolvedClockIn.Value.TimeOfDay > LateThreshold)
+                    if (resolvedClockIn.HasValue && resolvedClockIn.Value.TimeOfDay > LateThreshold)
                     {
-                        lateMinutes = (int)(resolvedClockIn.Value.TimeOfDay - LateThreshold).TotalMinutes;
+                        if (status == AttendanceStatus.Present)
+                        {
+                            status = AttendanceStatus.Late;
+                        }
+
+                        if (status == AttendanceStatus.Late)
+                        {
+                            lateMinutes = (int)(resolvedClockIn.Value.TimeOfDay - LateThreshold).TotalMinutes;
+                        }
                     }
                 }
                 else if (resolvedClockIn.HasValue)
@@ -475,8 +483,14 @@ namespace Appllication.Features.Attendance.Commands.UploadAttendanceSheet
 
             // Check if file is raw ZKTeco ATTLOG without column names (e.g. 101 \t 2026-10-01 08:30:00 ...)
             bool isHeaderlessAttlog = false;
-            if (headers.Length >= 2 && int.TryParse(headers[0].Trim(), out _) &&
-                (DateTime.TryParse(headers[1].Trim(), out _) || (headers.Length >= 3 && DateTime.TryParse($"{headers[1]} {headers[2]}", out _))))
+            var probeParts = headers.Length >= 2
+                ? headers
+                : headerLine.Split(new[] { '\t', ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (probeParts.Length >= 2 && int.TryParse(probeParts[0].Trim(), out _) &&
+                (DateTime.TryParse(probeParts[1].Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out _) ||
+                 DateTime.TryParse(probeParts[1].Trim(), out _) ||
+                 (probeParts.Length >= 3 && (DateTime.TryParse($"{probeParts[1].Trim()} {probeParts[2].Trim()}", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) ||
+                                             DateTime.TryParse($"{probeParts[1].Trim()} {probeParts[2].Trim()}", out _)))))
             {
                 isHeaderlessAttlog = true;
             }
@@ -611,7 +625,20 @@ namespace Appllication.Features.Attendance.Commands.UploadAttendanceSheet
         private static void ParseAttlogLine(
             string line, int lineNumber, char delimiter, List<RawAttendanceRow> rows, List<UploadRowErrorDto> errors)
         {
-            var parts = line.Split(new[] { '\t', ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts;
+            if (line.Contains('\t'))
+            {
+                parts = line.Split('\t', StringSplitOptions.RemoveEmptyEntries);
+            }
+            else if (line.Contains(','))
+            {
+                parts = line.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            }
+            else
+            {
+                parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            }
+
             if (parts.Length < 2) return;
 
             if (!int.TryParse(parts[0].Trim(), out int empId))
@@ -627,21 +654,43 @@ namespace Appllication.Features.Attendance.Commands.UploadAttendanceSheet
 
             DateTime punchTime = DateTime.MinValue;
             int inOutMode = 0;
+            int nextTokenIdx = 2;
 
-            if (DateTime.TryParse(parts[1].Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt) ||
-                DateTime.TryParse(parts[1].Trim(), out dt))
+            // When date and time are in separate tokens (e.g. space-separated "101 2026-10-01 09:15:00 0"
+            // or comma-separated "101,2026-10-01,09:15:00,0"), combine them BEFORE parsing date alone
+            // so the time component is not truncated to 00:00:00.
+            if (parts.Length >= 3 && parts[2].Contains(':'))
             {
-                punchTime = dt;
-                if (parts.Length > 2 && int.TryParse(parts[2].Trim(), out int io)) inOutMode = io;
-            }
-            else if (parts.Length >= 3)
-            {
-                string combined = $"{parts[1].Trim()} {parts[2].Trim()}";
-                if (DateTime.TryParse(combined, CultureInfo.InvariantCulture, DateTimeStyles.None, out dt) ||
-                    DateTime.TryParse(combined, out dt))
+                if (parts.Length >= 4 &&
+                    (parts[3].Trim().Equals("AM", StringComparison.OrdinalIgnoreCase) ||
+                     parts[3].Trim().Equals("PM", StringComparison.OrdinalIgnoreCase)))
                 {
-                    punchTime = dt;
-                    if (parts.Length > 3 && int.TryParse(parts[3].Trim(), out int io)) inOutMode = io;
+                    var combinedAmPm = ParseDateOrTimeString($"{parts[1].Trim()} {parts[2].Trim()} {parts[3].Trim()}");
+                    if (combinedAmPm.HasValue)
+                    {
+                        punchTime = combinedAmPm.Value;
+                        nextTokenIdx = 4;
+                    }
+                }
+
+                if (punchTime == DateTime.MinValue)
+                {
+                    var combined = ParseDateOrTimeString($"{parts[1].Trim()} {parts[2].Trim()}");
+                    if (combined.HasValue)
+                    {
+                        punchTime = combined.Value;
+                        nextTokenIdx = 3;
+                    }
+                }
+            }
+
+            if (punchTime == DateTime.MinValue)
+            {
+                var parsedSingle = ParseDateOrTimeString(parts[1].Trim());
+                if (parsedSingle.HasValue)
+                {
+                    punchTime = parsedSingle.Value;
+                    nextTokenIdx = 2;
                 }
             }
 
@@ -656,13 +705,21 @@ namespace Appllication.Features.Attendance.Commands.UploadAttendanceSheet
                 return;
             }
 
+            if (parts.Length > nextTokenIdx && int.TryParse(parts[nextTokenIdx].Trim(), out int io))
+            {
+                inOutMode = io;
+            }
+
+            // ZKTeco standard InOut modes: 1 = Check-Out, 2 = Break-Out, 5 = Overtime-Out; others (0, 3, 4) = In
+            bool isCheckOut = inOutMode == 1 || inOutMode == 2 || inOutMode == 5;
+
             rows.Add(new RawAttendanceRow
             {
                 RowIndex = lineNumber,
                 EmployeeId = empId,
                 Date = punchTime.Date,
-                ClockIn = inOutMode == 0 ? punchTime : null,
-                ClockOut = inOutMode == 1 ? punchTime : null,
+                ClockIn = !isCheckOut ? punchTime : null,
+                ClockOut = isCheckOut ? punchTime : null,
                 Note = "Imported from raw biometric log"
             });
         }

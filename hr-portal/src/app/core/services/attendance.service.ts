@@ -110,10 +110,4 @@ export class AttendanceService {
       .post<ApiResponse<UploadAttendanceSheetResult>>(`${this.baseUrl}/upload`, formData)
       .pipe(unwrap());
   }
-
-  /** The template file itself (not wrapped in ApiResponse). */
-  downloadTemplate(format: 'excel' | 'csv' = 'excel'): Observable<Blob> {
-    const params = new HttpParams().set('format', format);
-    return this.http.get(`${this.baseUrl}/template`, { params, responseType: 'blob' });
-  }
 }

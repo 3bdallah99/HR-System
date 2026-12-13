@@ -188,5 +188,71 @@ namespace Appllication.Tests.Attendance
             Assert.Equal("Regular shift", existingRecord.Note); // Not duplicated
             _mockAttRepo.Verify(r => r.Update(existingRecord), Times.Once);
         }
+
+        [Fact]
+        public async Task Handle_RawZKTecoAttlogDat_PreservesTimestampsAndInOutModes()
+        {
+            var emp1 = new Employee { Id = 2, Name = "Dr. Eman Fathy", IsActive = true };
+            _mockEmpRepo.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<Employee> { emp1 });
+
+            var attlog = "2\t2026-12-28 09:15:00\t0\t15\t0\n2\t2026-12-28 17:20:00\t1\t15\t0\n";
+            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(attlog));
+            var command = new UploadAttendanceSheetCommand(stream, "ATTLOG.dat");
+
+            var result = await _handler.Handle(command, CancellationToken.None);
+
+            Assert.True(result.Success);
+            Assert.NotNull(result.Data);
+            Assert.Equal(1, result.Data.CreatedCount);
+            Assert.Equal(0, result.Data.FailedCount);
+            _mockAttRepo.Verify(r => r.AddAsync(
+                It.Is<AttendanceRecord>(a =>
+                    a.EmployeeId == 2 &&
+                    a.ClockIn == new DateTime(2026, 12, 28, 9, 15, 0) &&
+                    a.ClockOut == new DateTime(2026, 12, 28, 17, 20, 0) &&
+                    a.Status == AttendanceStatus.Late &&
+                    a.LateMinutes == 15),
+                It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
+        public async Task Handle_SpaceSeparatedAttlogAndExplicitPresentWithLateClockIn_CalculatesLateCorrectly()
+        {
+            var emp1 = new Employee { Id = 1, Name = "Ahmed Ali", IsActive = true };
+            var emp2 = new Employee { Id = 2, Name = "Sara Mohamed", IsActive = true };
+            _mockEmpRepo.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<Employee> { emp1, emp2 });
+
+            // 1) Space-separated raw ATTLOG
+            var spaceAttlog = "1 2026-10-02 09:30:00 0\n1 2026-10-02 17:10:00 1\n";
+            using (var s1 = new MemoryStream(Encoding.UTF8.GetBytes(spaceAttlog)))
+            {
+                var r1 = await _handler.Handle(new UploadAttendanceSheetCommand(s1, "attlog.dat"), CancellationToken.None);
+                Assert.True(r1.Success);
+                _mockAttRepo.Verify(r => r.AddAsync(
+                    It.Is<AttendanceRecord>(a =>
+                        a.EmployeeId == 1 &&
+                        a.ClockIn == new DateTime(2026, 10, 2, 9, 30, 0) &&
+                        a.ClockOut == new DateTime(2026, 10, 2, 17, 10, 0) &&
+                        a.Status == AttendanceStatus.Late &&
+                        a.LateMinutes == 30),
+                    It.IsAny<CancellationToken>()), Times.Once);
+            }
+
+            // 2) Explicit "Present" status when ClockIn is 09:45 -> upgraded to Late with 45 LateMinutes
+            var csv = "EmployeeId,Date,ClockIn,ClockOut,Status\n2,2026-10-03,09:45,17:00,Present\n";
+            using (var s2 = new MemoryStream(Encoding.UTF8.GetBytes(csv)))
+            {
+                var r2 = await _handler.Handle(new UploadAttendanceSheetCommand(s2, "sheet.csv"), CancellationToken.None);
+                Assert.True(r2.Success);
+                _mockAttRepo.Verify(r => r.AddAsync(
+                    It.Is<AttendanceRecord>(a =>
+                        a.EmployeeId == 2 &&
+                        a.Status == AttendanceStatus.Late &&
+                        a.LateMinutes == 45),
+                    It.IsAny<CancellationToken>()), Times.Once);
+            }
+        }
     }
 }

@@ -109,9 +109,8 @@ export class AttendanceComponent implements OnInit {
   employees = signal<Employee[]>([]);
   departments = signal<Department[]>([]);
 
-  // ─── Upload & template ───────────────────────────────────────────────
+  // ─── Sheet upload ────────────────────────────────────────────────────
   showUploadModal = signal(false);
-  showTemplateMenu = signal(false);
   selectedFile = signal<File | null>(null);
   uploading = signal(false);
   uploadResult = signal<UploadAttendanceSheetResult | null>(null);
@@ -267,28 +266,7 @@ export class AttendanceComponent implements OnInit {
     });
   }
 
-  // ─── Template download & sheet upload ────────────────────────────────
-
-  toggleTemplateMenu() {
-    this.showTemplateMenu.update(v => !v);
-  }
-
-  downloadTemplate(format: 'excel' | 'csv') {
-    this.showTemplateMenu.set(false);
-    this.attendanceSvc.downloadTemplate(format).subscribe({
-      next: (blob: Blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = format === 'excel' ? 'Attendance_Import_Template.xlsx' : 'Attendance_Import_Template.csv';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      },
-      error: () => this.toast.show(this.ts.t().attendance.templateDownloadFailed, 'error')
-    });
-  }
+  // ─── Sheet upload ────────────────────────────────────────────────────
 
   openUploadModal() {
     this.selectedFile.set(null);

@@ -12,26 +12,6 @@
     </div>
     @if (authService.isHR()) {
       <div class="header-actions">
-        <!-- Download Template Dropdown -->
-        <div class="btn-group position-relative">
-          <button class="btn btn-outline-secondary" type="button" (click)="toggleTemplateMenu()">
-            <i class="fas fa-file-download me-1"></i>
-            <span>{{ ts.t().attendance.downloadTemplate }}</span>
-          </button>
-          @if (showTemplateMenu()) {
-            <div class="dropdown-menu show shadow-sm" [class.dropdown-menu-end]="!ts.isRtl()">
-              <button class="dropdown-item d-flex align-items-center gap-2" (click)="downloadTemplate('excel')">
-                <i class="fas fa-file-excel text-success"></i>
-                <span>{{ ts.t().attendance.downloadExcel }}</span>
-              </button>
-              <button class="dropdown-item d-flex align-items-center gap-2" (click)="downloadTemplate('csv')">
-                <i class="fas fa-file-csv text-primary"></i>
-                <span>{{ ts.t().attendance.downloadCsv }}</span>
-              </button>
-            </div>
-          }
-        </div>
-
         <!-- Upload Sheet Button -->
         <button class="btn btn-primary" (click)="openUploadModal()">
           <i class="fas fa-cloud-upload-alt"></i>
